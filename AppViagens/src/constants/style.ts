@@ -15,10 +15,17 @@ export const Shadow = {
   },
 } as const;
 
-export const BadgeColor = {
+export const Brand = {
+  primary: '#208AEF',
+  onPrimary: '#ffffff',
   success: '#1F9254',
+  danger: '#D64545',
+} as const;
+
+export const BadgeColor = {
+  success: Brand.success,
   neutral: '#60646C',
-  info: '#208AEF',
+  info: Brand.primary,
 } as const;
 
 export const CategoryTint = {

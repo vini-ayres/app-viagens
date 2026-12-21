@@ -1,15 +1,26 @@
+import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { Radius } from '@/constants/style';
+import { Brand, Radius } from '@/constants/style';
 import { useTheme } from '@/hooks/use-theme';
 
-export function ProgressBar({ progress, tint = '#208AEF' }: { progress: number; tint?: string }) {
+export function ProgressBar({ progress, tint = Brand.primary }: { progress: number; tint?: string }) {
   const theme = useTheme();
   const clamped = Math.max(0, Math.min(1, progress));
+  const animatedProgress = useSharedValue(0);
+
+  useEffect(() => {
+    animatedProgress.set(withTiming(clamped, { duration: 450 }));
+  }, [clamped, animatedProgress]);
+
+  const fillStyle = useAnimatedStyle(() => ({
+    width: `${animatedProgress.get() * 100}%`,
+  }));
 
   return (
     <View style={[styles.track, { backgroundColor: theme.backgroundSelected }]}>
-      <View style={[styles.fill, { width: `${clamped * 100}%`, backgroundColor: tint }]} />
+      <Animated.View style={[styles.fill, { backgroundColor: tint }, fillStyle]} />
     </View>
   );
 }
