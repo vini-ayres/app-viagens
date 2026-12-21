@@ -1,5 +1,4 @@
 import { SymbolView } from 'expo-symbols';
-import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,14 +15,15 @@ import {
   DOCUMENT_CATEGORY_OPTIONS,
 } from '@/constants/categories';
 import { CategoryTint } from '@/constants/style';
-import { Spacing } from '@/constants/theme';
+import { BottomTabInset, Spacing } from '@/constants/theme';
 import { useDocuments } from '@/hooks/use-documents';
 import { useTheme } from '@/hooks/use-theme';
+import { useTripId } from '@/hooks/use-trip-id';
 import type { DocumentCategory, TripDocument } from '@/models';
 import { formatDateBR } from '@/utils/dates';
 
 export default function DocumentVaultScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const id = useTripId();
   const { documents, isLoading, importDocument, openDocument, deleteDocument } = useDocuments(id);
   const [activeCategory, setActiveCategory] = useState<DocumentCategory | null>(null);
   const theme = useTheme();
@@ -176,7 +176,8 @@ const styles = StyleSheet.create({
   },
   importSection: {
     paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.three,
+    paddingTop: Spacing.three,
+    paddingBottom: BottomTabInset + Spacing.three,
     gap: Spacing.three,
   },
 });

@@ -1,5 +1,4 @@
 import { SymbolView } from 'expo-symbols';
-import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,9 +11,10 @@ import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { CHECKLIST_CATEGORY_OPTIONS } from '@/constants/categories';
-import { Spacing } from '@/constants/theme';
+import { BottomTabInset, Spacing } from '@/constants/theme';
 import { useChecklist } from '@/hooks/use-checklist';
 import { useTheme } from '@/hooks/use-theme';
+import { useTripId } from '@/hooks/use-trip-id';
 import type { ChecklistCategory, ChecklistItem } from '@/models';
 
 type Tab = 'todo' | 'mala';
@@ -22,7 +22,7 @@ type Tab = 'todo' | 'mala';
 const TODO_CATEGORIES = CHECKLIST_CATEGORY_OPTIONS.filter((option) => option.value !== 'bagagem');
 
 export default function ChecklistScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const id = useTripId();
   const { items, addItem, toggleItem, deleteItem } = useChecklist(id);
   const [tab, setTab] = useState<Tab>('todo');
   const [label, setLabel] = useState('');
@@ -210,7 +210,9 @@ const styles = StyleSheet.create({
     textDecorationLine: 'line-through',
   },
   addSection: {
-    padding: Spacing.three,
+    paddingHorizontal: Spacing.three,
+    paddingTop: Spacing.three,
+    paddingBottom: BottomTabInset + Spacing.three,
     gap: Spacing.two,
   },
   addRow: {

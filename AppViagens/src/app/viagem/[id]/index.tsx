@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,17 +10,18 @@ import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { withOpacity } from '@/constants/style';
-import { Spacing } from '@/constants/theme';
+import { BottomTabInset, Spacing } from '@/constants/theme';
 import { useChecklist } from '@/hooks/use-checklist';
 import { useDocuments } from '@/hooks/use-documents';
 import { useItinerary } from '@/hooks/use-itinerary';
 import { useTheme } from '@/hooks/use-theme';
 import { useTrip } from '@/hooks/use-trip';
+import { useTripId } from '@/hooks/use-trip-id';
 import { countNights, daysUntil, formatDateBR } from '@/utils/dates';
 import type { SymbolName } from '@/utils/symbol';
 
 export default function TripSummaryScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const id = useTripId();
   const { trip, isLoading, removeTrip } = useTrip(id);
   const { items: checklistItems } = useChecklist(id);
   const { documents } = useDocuments(id);
@@ -195,6 +196,7 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: Spacing.four,
+    paddingBottom: BottomTabInset + Spacing.four,
     gap: Spacing.four,
   },
   topRow: {

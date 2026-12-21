@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet } from 'react-native';
 
 import { ThemedText } from './themed-text';
 import { ThemedView } from './themed-view';
@@ -16,9 +16,11 @@ type CategoryPillsProps<T extends string> = {
   onSelect: (value: T) => void;
 };
 
+// Scrolls horizontally instead of wrapping to a new line, so pills always
+// sit side by side in a single row and never stack on top of other UI.
 export function CategoryPills<T extends string>({ options, selected, onSelect }: CategoryPillsProps<T>) {
   return (
-    <View style={styles.row}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
       {options.map((option) => {
         const isSelected = option.value === selected;
         return (
@@ -33,14 +35,13 @@ export function CategoryPills<T extends string>({ options, selected, onSelect }:
           </Pressable>
         );
       })}
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: Spacing.two,
   },
   pill: {

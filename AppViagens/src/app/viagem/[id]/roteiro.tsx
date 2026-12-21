@@ -1,5 +1,4 @@
 import { SymbolView } from 'expo-symbols';
-import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,14 +8,15 @@ import { PrimaryButton } from '@/components/primary-button';
 import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { BottomTabInset, Spacing } from '@/constants/theme';
 import { useItinerary } from '@/hooks/use-itinerary';
 import { useTheme } from '@/hooks/use-theme';
 import { useTrip } from '@/hooks/use-trip';
+import { useTripId } from '@/hooks/use-trip-id';
 import { formatDateBR, listDatesBetween } from '@/utils/dates';
 
 export default function ItineraryScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const id = useTripId();
   const { trip } = useTrip(id);
   const { items, addItem, deleteItem } = useItinerary(id);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
@@ -180,7 +180,7 @@ const styles = StyleSheet.create({
   list: {
     padding: Spacing.four,
     gap: Spacing.three,
-    paddingBottom: Spacing.six,
+    paddingBottom: BottomTabInset + Spacing.four,
   },
   itemCard: {
     gap: Spacing.half,
@@ -210,6 +210,6 @@ const styles = StyleSheet.create({
   },
   fabWrapper: {
     paddingHorizontal: Spacing.four,
-    paddingBottom: Spacing.three,
+    paddingBottom: BottomTabInset + Spacing.three,
   },
 });
