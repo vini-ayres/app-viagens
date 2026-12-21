@@ -1,19 +1,31 @@
 import { SymbolView } from 'expo-symbols';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import Animated, {
+  FadeInDown,
+  FadeOut,
+  FadeOutUp,
+  LinearTransition,
+} from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { BottomActionBar } from '@/components/bottom-action-bar';
 import { DayPillSelector } from '@/components/day-pill-selector';
-import { PrimaryButton } from '@/components/primary-button';
+import { EmptyState } from '@/components/empty-state';
+import { FocusFade } from '@/components/focus-fade';
+import { ADD_ICON, PrimaryButton } from '@/components/primary-button';
+import { ScreenHeader } from '@/components/screen-header';
 import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { BottomTabInset, Spacing } from '@/constants/theme';
+import { Layout } from '@/constants/layout';
+import { Radius } from '@/constants/style';
+import { Spacing } from '@/constants/theme';
 import { useItinerary } from '@/hooks/use-itinerary';
 import { useTheme } from '@/hooks/use-theme';
 import { useTrip } from '@/hooks/use-trip';
 import { useTripId } from '@/hooks/use-trip-id';
-import { formatDateBR, listDatesBetween } from '@/utils/dates';
+import { formatDateBR, listDatesBetween, toIsoDate } from '@/utils/dates';
 
 export default function ItineraryScreen() {
   const id = useTripId();
@@ -28,6 +40,8 @@ export default function ItineraryScreen() {
     return listDatesBetween(trip.startDate, trip.endDate);
   }, [trip]);
 
+  const markedDays = useMemo(() => Array.from(new Set(items.map((item) => item.date))), [items]);
+
   const activeDate = selectedDate ?? days[0];
   const dayItems = items
     .filter((item) => item.date === activeDate)
@@ -35,76 +49,108 @@ export default function ItineraryScreen() {
 
   if (!trip || !activeDate) return null;
 
+  const today = toIsoDate(new Date());
+
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-        <ThemedView style={styles.header}>
-          <ThemedText type="subtitle">Roteiro Diário</ThemedText>
-        </ThemedView>
-
-        <View style={styles.selectorWrapper}>
-          <DayPillSelector
-            days={days}
-            selected={activeDate}
-            onSelect={(date) => {
-              setSelectedDate(date);
-              setIsAdding(false);
-            }}
-            formatLabel={(date, index) => `Dia ${index + 1} · ${formatDateBR(date).slice(0, 5)}`}
+        <FocusFade>
+          <ScreenHeader
+            title="Roteiro Diário"
+            subtitle={`${items.length} ${items.length === 1 ? 'etapa planejada' : 'etapas planejadas'}`}
           />
-        </View>
 
-        <ScrollView contentContainerStyle={styles.list}>
-          {dayItems.length === 0 && !isAdding && (
-            <ThemedText themeColor="textSecondary">Sem itens neste dia.</ThemedText>
-          )}
-
-          {dayItems.map((item) => (
-            <Surface key={item.id} style={styles.itemCard}>
-              <View style={styles.itemRow}>
-                <View style={styles.itemInfo}>
-                  <ThemedText type="smallBold">
-                    {item.time ? `${item.time} · ` : ''}
-                    {item.title}
-                  </ThemedText>
-                  {item.location && (
-                    <ThemedText type="small" themeColor="textSecondary">
-                      {item.location}
-                    </ThemedText>
-                  )}
-                  {item.notes && (
-                    <ThemedText type="small" themeColor="textSecondary">
-                      {item.notes}
-                    </ThemedText>
-                  )}
-                </View>
-                <Pressable onPress={() => deleteItem(item.id)} hitSlop={8}>
-                  <SymbolView
-                    name={{ ios: 'trash', android: 'delete', web: 'delete' }}
-                    size={16}
-                    tintColor={theme.textSecondary}
-                  />
-                </Pressable>
-              </View>
-            </Surface>
-          ))}
-
-          {isAdding && (
-            <AddItineraryForm
-              onCancel={() => setIsAdding(false)}
-              onAdd={async (input) => {
-                await addItem({ date: activeDate, ...input });
+          <View style={styles.selectorWrapper}>
+            <DayPillSelector
+              days={days}
+              selected={activeDate}
+              markedDays={markedDays}
+              onSelect={(date) => {
+                setSelectedDate(date);
                 setIsAdding(false);
               }}
+              formatLabel={(date, index) =>
+                date === today ? 'Hoje' : `Dia ${index + 1} · ${formatDateBR(date).slice(0, 5)}`
+              }
             />
-          )}
-        </ScrollView>
+          </View>
 
-        {!isAdding && (
-          <ThemedView style={styles.fabWrapper}>
-            <PrimaryButton label="Adicionar Etapa" onPress={() => setIsAdding(true)} />
-          </ThemedView>
-        )}
+          <ScrollView
+            contentContainerStyle={styles.list}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}>
+            {dayItems.length === 0 && !isAdding && (
+              <EmptyState
+                icon={{ ios: 'sun.max', android: 'wb_sunny', web: 'wb_sunny' }}
+                tint="#D97C32"
+                title="Dia livre"
+                subtitle="Nenhuma etapa planejada para este dia. Que tal adicionar uma?"
+                actionLabel="Adicionar etapa"
+                onAction={() => setIsAdding(true)}
+              />
+            )}
+
+            {dayItems.map((item, index) => (
+              <Animated.View
+                key={item.id}
+                entering={FadeInDown.delay(index * 50).duration(300)}
+                exiting={FadeOut.duration(200)}
+                layout={LinearTransition}>
+                <Surface style={styles.itemRow}>
+                  <View style={styles.itemInfo}>
+                    <ThemedText type="smallBold">
+                      {item.time ? `${item.time} · ` : ''}
+                      {item.title}
+                    </ThemedText>
+                    {item.location && (
+                      <ThemedText type="small" themeColor="textSecondary">
+                        {item.location}
+                      </ThemedText>
+                    )}
+                    {item.notes && (
+                      <ThemedText type="small" themeColor="textSecondary">
+                        {item.notes}
+                      </ThemedText>
+                    )}
+                  </View>
+                  <Pressable onPress={() => deleteItem(item.id)} hitSlop={12}>
+                    <SymbolView
+                      name={{ ios: 'trash', android: 'delete', web: 'delete' }}
+                      size={16}
+                      tintColor={theme.textSecondary}
+                    />
+                  </Pressable>
+                </Surface>
+              </Animated.View>
+            ))}
+
+            {isAdding && (
+              <Animated.View
+                entering={FadeInDown.duration(250)}
+                exiting={FadeOutUp.duration(200)}
+                layout={LinearTransition}>
+                <AddItineraryForm
+                  onCancel={() => setIsAdding(false)}
+                  onAdd={async (input) => {
+                    await addItem({ date: activeDate, ...input });
+                    setIsAdding(false);
+                  }}
+                />
+              </Animated.View>
+            )}
+          </ScrollView>
+
+          {!isAdding && (
+            <BottomActionBar>
+              <PrimaryButton
+                label="Adicionar Etapa"
+                icon={ADD_ICON}
+                fullWidth
+                onPress={() => setIsAdding(true)}
+              />
+            </BottomActionBar>
+          )}
+        </FocusFade>
       </SafeAreaView>
     </ThemedView>
   );
@@ -121,6 +167,7 @@ function AddItineraryForm({
   const [time, setTime] = useState('');
   const [title, setTitle] = useState('');
   const [location, setLocation] = useState('');
+  const inputStyle = [styles.input, { color: theme.text, backgroundColor: theme.backgroundSelected }];
 
   async function handleAdd() {
     if (!title.trim()) return;
@@ -138,21 +185,22 @@ function AddItineraryForm({
         placeholderTextColor={theme.textSecondary}
         value={time}
         onChangeText={setTime}
-        style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundSelected }]}
+        style={inputStyle}
       />
       <TextInput
+        autoFocus
         placeholder="O que vai fazer?"
         placeholderTextColor={theme.textSecondary}
         value={title}
         onChangeText={setTitle}
-        style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundSelected }]}
+        style={inputStyle}
       />
       <TextInput
         placeholder="Local (opcional)"
         placeholderTextColor={theme.textSecondary}
         value={location}
         onChangeText={setLocation}
-        style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundSelected }]}
+        style={inputStyle}
       />
       <View style={styles.formActions}>
         <PrimaryButton label="Cancelar" variant="secondary" onPress={onCancel} />
@@ -169,47 +217,35 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
   },
-  header: {
-    paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.three,
-  },
   selectorWrapper: {
-    paddingHorizontal: Spacing.four,
+    paddingHorizontal: Layout.screenPadding,
     paddingVertical: Spacing.two,
   },
   list: {
-    padding: Spacing.four,
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.four,
-  },
-  itemCard: {
-    gap: Spacing.half,
+    padding: Layout.screenPadding,
+    gap: Layout.cardGap,
   },
   itemRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
-    gap: Spacing.two,
+    gap: Spacing.three,
   },
   itemInfo: {
-    gap: Spacing.half,
+    gap: Spacing.one,
     flexShrink: 1,
   },
   addForm: {
-    gap: Spacing.two,
+    gap: Spacing.three,
   },
   formActions: {
     flexDirection: 'row',
     gap: Spacing.two,
   },
   input: {
-    borderRadius: Spacing.two,
+    borderRadius: Radius.small,
     paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
+    paddingVertical: Spacing.three,
     fontSize: 16,
-  },
-  fabWrapper: {
-    paddingHorizontal: Spacing.four,
-    paddingBottom: BottomTabInset + Spacing.three,
   },
 });

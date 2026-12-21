@@ -1,24 +1,35 @@
 import { Image } from 'expo-image';
-import { SymbolView } from 'expo-symbols';
 import { Link, router } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Badge } from '@/components/badge';
+import { BottomActionBar } from '@/components/bottom-action-bar';
+import { EmptyState } from '@/components/empty-state';
+import { ADD_ICON, PrimaryButton } from '@/components/primary-button';
 import { ProgressBar } from '@/components/progress-bar';
+import { ScreenHeader } from '@/components/screen-header';
+import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Radius, Shadow } from '@/constants/style';
+import { Layout } from '@/constants/layout';
+import { Brand, Radius, Shadow, withOpacity } from '@/constants/style';
 import { Spacing } from '@/constants/theme';
+import { type ChecklistProgress, useChecklistProgress } from '@/hooks/use-checklist-progress';
 import { useTrips } from '@/hooks/use-trips';
 import type { Trip } from '@/models';
 import { daysUntil, formatDateBR } from '@/utils/dates';
 import { getTripCoverUri } from '@/utils/images';
+import type { SymbolName } from '@/utils/symbol';
 
 export default function TripsListScreen() {
   const { trips, isLoading } = useTrips();
+  const progressByTrip = useChecklistProgress();
 
-  const { featuredTrip, otherTrips } = useMemo(() => {
+  const { featuredTrip, otherTrips, upcomingCount, pastCount } = useMemo(() => {
     const todayIso = new Date().toISOString().slice(0, 10);
     const upcoming = trips
       .filter((trip) => trip.endDate >= todayIso)
@@ -26,78 +37,168 @@ export default function TripsListScreen() {
     const past = trips
       .filter((trip) => trip.endDate < todayIso)
       .sort((a, b) => b.startDate.localeCompare(a.startDate));
-    const [featured, ...restUpcoming] = upcoming.length > 0 ? upcoming : past;
-    const rest = upcoming.length > 0 ? [...restUpcoming, ...past] : past.slice(1);
-    return { featuredTrip: featured, otherTrips: rest };
+    const ordered = [...upcoming, ...past];
+    return {
+      featuredTrip: ordered[0] as Trip | undefined,
+      otherTrips: ordered.slice(1),
+      upcomingCount: upcoming.length,
+      pastCount: past.length,
+    };
   }, [trips]);
+
+  const nextDays = featuredTrip && upcomingCount > 0 ? Math.max(0, daysUntil(featuredTrip.startDate)) : null;
+  const hasTrips = trips.length > 0;
 
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-        <ThemedView style={styles.header}>
-          <ThemedText type="subtitle">Minhas Viagens</ThemedText>
-        </ThemedView>
+        <ScreenHeader
+          title="Minhas Viagens"
+          subtitle={hasTrips ? `${trips.length} ${trips.length === 1 ? 'viagem' : 'viagens'} no seu mapa` : undefined}
+        />
 
-        {!isLoading && trips.length === 0 && (
-          <ThemedView style={styles.emptyState}>
-            <ThemedText themeColor="textSecondary">
-              Nenhuma viagem cadastrada ainda. Toque no botão abaixo para começar.
-            </ThemedText>
-          </ThemedView>
-        )}
+        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+          {!isLoading && !hasTrips && (
+            <EmptyState
+              icon={{ ios: 'airplane', android: 'flight', web: 'flight' }}
+              title="Sua próxima aventura começa aqui"
+              subtitle="Cadastre sua primeira viagem para organizar documentos, checklist e roteiro em um só lugar."
+              actionLabel="Nova viagem"
+              onAction={() => router.push('/nova-viagem')}
+            />
+          )}
 
-        <ScrollView contentContainerStyle={styles.content}>
-          {featuredTrip && <FeaturedTripCard trip={featuredTrip} />}
+          {hasTrips && (
+            <Animated.View entering={FadeInDown.duration(350)} style={styles.statsRow}>
+              <StatTile
+                icon={{ ios: 'clock', android: 'schedule', web: 'schedule' }}
+                tint={Brand.primary}
+                label="Próxima viagem"
+                value={nextDays === null ? '—' : nextDays === 0 ? 'Hoje' : `${nextDays} dias`}
+              />
+              <StatTile
+                icon={{ ios: 'suitcase', android: 'luggage', web: 'luggage' }}
+                tint="#D97C32"
+                label="A caminho"
+                value={String(upcomingCount)}
+              />
+              <StatTile
+                icon={{ ios: 'checkmark.seal', android: 'verified', web: 'verified' }}
+                tint={Brand.success}
+                label="Concluídas"
+                value={String(pastCount)}
+              />
+            </Animated.View>
+          )}
+
+          {featuredTrip && (
+            <Animated.View entering={FadeInDown.delay(80).duration(400)}>
+              <FeaturedTripCard
+                trip={featuredTrip}
+                isPast={upcomingCount === 0}
+                progress={progressByTrip[featuredTrip.id]}
+              />
+            </Animated.View>
+          )}
 
           {otherTrips.length > 0 && (
-            <View style={styles.previousSection}>
-              <ThemedText type="smallBold" style={styles.previousTitle}>
-                Viagens Anteriores
-              </ThemedText>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.previousRow}>
-                {otherTrips.map((trip) => (
-                  <TripThumbnailCard key={trip.id} trip={trip} />
+            <View style={styles.otherSection}>
+              <ThemedText type="smallBold">Outras viagens</ThemedText>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.otherRow}>
+                {otherTrips.map((trip, index) => (
+                  <Animated.View key={trip.id} entering={FadeInDown.delay(160 + index * 70).duration(400)}>
+                    <TripThumbnailCard trip={trip} />
+                  </Animated.View>
                 ))}
               </ScrollView>
             </View>
           )}
         </ScrollView>
 
-        <Pressable style={styles.fab} onPress={() => router.push('/nova-viagem')}>
-          <SymbolView name={{ ios: 'plus', android: 'add', web: 'add' }} size={18} tintColor="#ffffff" />
-          <ThemedText type="smallBold" style={styles.fabLabel}>
-            Nova Viagem
-          </ThemedText>
-        </Pressable>
+        {hasTrips && (
+          <BottomActionBar aboveTabBar={false}>
+            <PrimaryButton
+              label="Nova Viagem"
+              icon={ADD_ICON}
+              fullWidth
+              onPress={() => router.push('/nova-viagem')}
+            />
+          </BottomActionBar>
+        )}
       </SafeAreaView>
     </ThemedView>
   );
 }
 
-function FeaturedTripCard({ trip }: { trip: Trip }) {
+function StatTile({
+  icon,
+  tint,
+  label,
+  value,
+}: {
+  icon: SymbolName;
+  tint: string;
+  label: string;
+  value: string;
+}) {
+  return (
+    <Surface style={styles.statTile}>
+      <View style={[styles.statIcon, { backgroundColor: withOpacity(tint, 0.15) }]}>
+        <SymbolView name={icon} size={16} tintColor={tint} />
+      </View>
+      <ThemedText type="smallBold">{value}</ThemedText>
+      <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+        {label}
+      </ThemedText>
+    </Surface>
+  );
+}
+
+function FeaturedTripCard({
+  trip,
+  isPast,
+  progress,
+}: {
+  trip: Trip;
+  isPast: boolean;
+  progress?: ChecklistProgress;
+}) {
   const remainingDays = daysUntil(trip.startDate);
+  const countdown = isPast
+    ? 'Viagem concluída'
+    : remainingDays > 0
+      ? `Faltam ${remainingDays} dias`
+      : 'Em andamento';
 
   return (
     <Link href={{ pathname: '/viagem/[id]', params: { id: trip.id } }} asChild>
       <Pressable>
         {({ pressed }) => (
           <View style={[styles.featuredCard, pressed && styles.cardPressed]}>
-            <Image source={{ uri: getTripCoverUri(trip) }} style={styles.featuredImage} contentFit="cover" />
-            <View style={styles.featuredOverlay} />
+            <Image
+              source={{ uri: getTripCoverUri(trip) }}
+              style={styles.fill}
+              contentFit="cover"
+              transition={300}
+            />
+            <View style={[styles.fill, styles.featuredOverlay]} />
             <View style={styles.featuredContent}>
-              <ThemedText type="smallBold" style={styles.lightLabel}>
-                {trip.title}
-              </ThemedText>
-              <ThemedText type="small" style={styles.lightLabel}>
+              <Badge label={countdown} variant="info" />
+              <ThemedText type="subtitle" style={styles.lightLabel}>
                 {trip.destination}
               </ThemedText>
               <ThemedText type="small" style={styles.lightLabel}>
-                {remainingDays >= 0 ? `Faltam ${remainingDays} dias` : 'Em andamento ou concluída'} ·{' '}
-                {formatDateBR(trip.startDate)} — {formatDateBR(trip.endDate)}
+                {trip.title} · {formatDateBR(trip.startDate)} — {formatDateBR(trip.endDate)}
               </ThemedText>
-              {remainingDays >= 0 && (
+              {progress && (
                 <View style={styles.featuredProgress}>
-                  <ProgressBar progress={Math.max(0, 1 - remainingDays / 30)} tint="#ffffff" />
+                  <ProgressBar progress={progress.ratio} tint="#ffffff" />
+                  <ThemedText type="small" style={styles.lightLabel}>
+                    Checklist {Math.round(progress.ratio * 100)}% ({progress.done}/{progress.total})
+                  </ThemedText>
                 </View>
               )}
             </View>
@@ -109,19 +210,27 @@ function FeaturedTripCard({ trip }: { trip: Trip }) {
 }
 
 function TripThumbnailCard({ trip }: { trip: Trip }) {
+  const isPast = trip.endDate < new Date().toISOString().slice(0, 10);
+
   return (
     <Link href={{ pathname: '/viagem/[id]', params: { id: trip.id } }} asChild>
       <Pressable>
         {({ pressed }) => (
           <View style={[styles.thumbnailCard, pressed && styles.cardPressed]}>
-            <Image source={{ uri: getTripCoverUri(trip) }} style={styles.thumbnailImage} contentFit="cover" />
-            <View style={styles.thumbnailOverlay} />
+            <Image
+              source={{ uri: getTripCoverUri(trip) }}
+              style={styles.fill}
+              contentFit="cover"
+              transition={300}
+            />
+            <View style={[styles.fill, styles.thumbnailOverlay]} />
             <View style={styles.thumbnailContent}>
-              <ThemedText type="smallBold" style={styles.lightLabel}>
-                {trip.title}
+              {isPast && <Badge label="Concluída" variant="success" />}
+              <ThemedText type="smallBold" style={styles.lightLabel} numberOfLines={1}>
+                {trip.destination}
               </ThemedText>
               <ThemedText type="small" style={styles.lightLabel}>
-                {trip.destination}
+                {formatDateBR(trip.startDate).slice(0, 5)} — {formatDateBR(trip.endDate).slice(0, 5)}
               </ThemedText>
             </View>
           </View>
@@ -131,14 +240,6 @@ function TripThumbnailCard({ trip }: { trip: Trip }) {
   );
 }
 
-const ABSOLUTE_FILL = {
-  position: 'absolute' as const,
-  top: 0,
-  left: 0,
-  right: 0,
-  bottom: 0,
-};
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -146,64 +247,71 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
   },
-  header: {
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.three,
-  },
   content: {
-    paddingHorizontal: Spacing.four,
-    paddingBottom: Spacing.six * 2,
-    gap: Spacing.four,
+    paddingHorizontal: Layout.screenPadding,
+    paddingTop: Spacing.two,
+    paddingBottom: Layout.sectionGap,
+    gap: Layout.sectionGap,
   },
-  emptyState: {
-    paddingHorizontal: Spacing.four,
-    paddingBottom: Spacing.three,
+  fill: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+  statsRow: {
+    flexDirection: 'row',
+    gap: Layout.cardGap,
+  },
+  statTile: {
+    flex: 1,
+    gap: Spacing.one,
+    padding: Spacing.three,
+  },
+  statIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: Radius.small,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: Spacing.one,
   },
   featuredCard: {
     borderRadius: Radius.large,
     overflow: 'hidden',
-    height: 220,
+    height: 240,
     ...Shadow.card,
   },
-  featuredImage: {
-    ...ABSOLUTE_FILL,
-  },
   featuredOverlay: {
-    ...ABSOLUTE_FILL,
-    experimental_backgroundImage: 'linear-gradient(180deg, rgba(0,0,0,0) 30%, rgba(0,0,0,0.75) 100%)',
+    experimental_backgroundImage: 'linear-gradient(180deg, rgba(0,0,0,0) 25%, rgba(0,0,0,0.8) 100%)',
   },
   featuredContent: {
     flex: 1,
     justifyContent: 'flex-end',
-    padding: Spacing.three,
-    gap: Spacing.half,
+    padding: Layout.cardGap,
+    gap: Spacing.one,
   },
   featuredProgress: {
     marginTop: Spacing.two,
+    gap: Spacing.one,
   },
-  previousSection: {
-    gap: Spacing.two,
-  },
-  previousTitle: {
-    paddingHorizontal: Spacing.half,
-  },
-  previousRow: {
+  otherSection: {
     gap: Spacing.three,
-    paddingVertical: Spacing.half,
+  },
+  otherRow: {
+    gap: Layout.cardGap,
+    paddingVertical: Spacing.one,
   },
   thumbnailCard: {
-    width: 140,
-    height: 110,
+    width: 156,
+    height: 120,
     borderRadius: Radius.medium,
     overflow: 'hidden',
     ...Shadow.card,
   },
-  thumbnailImage: {
-    ...ABSOLUTE_FILL,
-  },
   thumbnailOverlay: {
-    ...ABSOLUTE_FILL,
-    experimental_backgroundImage: 'linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,0.7) 100%)',
+    experimental_backgroundImage: 'linear-gradient(180deg, rgba(0,0,0,0) 30%, rgba(0,0,0,0.75) 100%)',
   },
   thumbnailContent: {
     flex: 1,
@@ -216,21 +324,6 @@ const styles = StyleSheet.create({
   },
   cardPressed: {
     opacity: 0.85,
-  },
-  fab: {
-    position: 'absolute',
-    right: Spacing.four,
-    bottom: Spacing.four,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    backgroundColor: '#208AEF',
-    paddingVertical: Spacing.three,
-    paddingHorizontal: Spacing.four,
-    borderRadius: Radius.pill,
-    ...Shadow.card,
-  },
-  fabLabel: {
-    color: '#ffffff',
+    transform: [{ scale: 0.99 }],
   },
 });

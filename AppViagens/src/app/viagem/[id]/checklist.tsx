@@ -1,17 +1,30 @@
 import { SymbolView } from 'expo-symbols';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import Animated, {
+  FadeIn,
+  FadeInDown,
+  FadeOut,
+  FadeOutUp,
+  LinearTransition,
+} from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { BottomActionBar } from '@/components/bottom-action-bar';
 import { CategoryPills } from '@/components/category-pills';
-import { PrimaryButton } from '@/components/primary-button';
+import { EmptyState } from '@/components/empty-state';
+import { FocusFade } from '@/components/focus-fade';
+import { ADD_ICON, PrimaryButton } from '@/components/primary-button';
 import { ProgressBar } from '@/components/progress-bar';
+import { ScreenHeader } from '@/components/screen-header';
 import { SegmentedControl } from '@/components/segmented-control';
 import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { CHECKLIST_CATEGORY_OPTIONS } from '@/constants/categories';
-import { BottomTabInset, Spacing } from '@/constants/theme';
+import { Layout } from '@/constants/layout';
+import { Brand, Radius } from '@/constants/style';
+import { Spacing } from '@/constants/theme';
 import { useChecklist } from '@/hooks/use-checklist';
 import { useTheme } from '@/hooks/use-theme';
 import { useTripId } from '@/hooks/use-trip-id';
@@ -23,10 +36,11 @@ const TODO_CATEGORIES = CHECKLIST_CATEGORY_OPTIONS.filter((option) => option.val
 
 export default function ChecklistScreen() {
   const id = useTripId();
-  const { items, addItem, toggleItem, deleteItem } = useChecklist(id);
+  const { items, isLoading, addItem, toggleItem, deleteItem } = useChecklist(id);
   const [tab, setTab] = useState<Tab>('todo');
   const [label, setLabel] = useState('');
   const [category, setCategory] = useState<ChecklistCategory>('documentos');
+  const [isAdding, setIsAdding] = useState(false);
   const theme = useTheme();
 
   const tabItems = useMemo(
@@ -52,79 +66,125 @@ export default function ChecklistScreen() {
     setLabel('');
   }
 
+  function renderRow(item: ChecklistItem) {
+    return (
+      <ChecklistRow
+        key={item.id}
+        item={item}
+        onToggle={() => toggleItem(item.id)}
+        onDelete={() => deleteItem(item.id)}
+      />
+    );
+  }
+
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-        <ThemedView style={styles.header}>
-          <ThemedText type="subtitle">Checklist</ThemedText>
-        </ThemedView>
-
-        <View style={styles.segmentWrapper}>
-          <SegmentedControl
-            options={[
-              { value: 'todo', label: 'To-Do Pré-Viagem' },
-              { value: 'mala', label: 'Mala' },
-            ]}
-            selected={tab}
-            onSelect={setTab}
+        <FocusFade>
+          <ScreenHeader
+            title="Checklist"
+            subtitle={
+              tabItems.length > 0
+                ? `${doneCount} de ${tabItems.length} concluídos`
+                : 'Organize tudo antes de viajar'
+            }
           />
-        </View>
 
-        <ScrollView contentContainerStyle={styles.list}>
-          <Surface style={styles.progressCard}>
-            <ThemedText type="smallBold">Checklist da viagem</ThemedText>
-            <ProgressBar progress={progress} tint="#1F9254" />
-            <ThemedText type="small" themeColor="textSecondary">
-              {tabItems.length > 0 ? `${Math.round(progress * 100)}% concluído` : 'Nenhum item ainda'}
-            </ThemedText>
-          </Surface>
-
-          {tab === 'mala' ? (
-            <View style={styles.group}>
-              {tabItems.map((item) => (
-                <ChecklistRow
-                  key={item.id}
-                  item={item}
-                  onToggle={() => toggleItem(item.id)}
-                  onDelete={() => deleteItem(item.id)}
-                />
-              ))}
-            </View>
-          ) : (
-            groups.map((group) => (
-              <View key={group.category} style={styles.group}>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {group.label}
-                </ThemedText>
-                {group.items.map((item) => (
-                  <ChecklistRow
-                    key={item.id}
-                    item={item}
-                    onToggle={() => toggleItem(item.id)}
-                    onDelete={() => deleteItem(item.id)}
-                  />
-                ))}
-              </View>
-            ))
-          )}
-        </ScrollView>
-
-        <ThemedView type="backgroundElement" style={styles.addSection}>
-          {tab === 'todo' && (
-            <CategoryPills options={TODO_CATEGORIES} selected={category} onSelect={setCategory} />
-          )}
-          <View style={styles.addRow}>
-            <TextInput
-              placeholder={tab === 'mala' ? 'Novo item da mala' : 'Novo item da checklist'}
-              placeholderTextColor={theme.textSecondary}
-              value={label}
-              onChangeText={setLabel}
-              onSubmitEditing={handleAdd}
-              style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundSelected }]}
+          <View style={styles.segmentWrapper}>
+            <SegmentedControl
+              options={[
+                { value: 'todo', label: 'To-Do Pré-Viagem' },
+                { value: 'mala', label: 'Mala' },
+              ]}
+              selected={tab}
+              onSelect={setTab}
             />
-            <PrimaryButton label="Adicionar" onPress={handleAdd} />
           </View>
-        </ThemedView>
+
+          <ScrollView
+            contentContainerStyle={styles.list}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}>
+            <Surface style={styles.progressCard}>
+              <View style={styles.progressHeader}>
+                <ThemedText type="smallBold">Progresso</ThemedText>
+                <ThemedText type="smallBold" style={{ color: Brand.success }}>
+                  {Math.round(progress * 100)}%
+                </ThemedText>
+              </View>
+              <ProgressBar progress={progress} tint={Brand.success} />
+            </Surface>
+
+            {!isLoading && tabItems.length === 0 && (
+              <EmptyState
+                icon={
+                  tab === 'mala'
+                    ? { ios: 'suitcase', android: 'luggage', web: 'luggage' }
+                    : { ios: 'checklist', android: 'checklist', web: 'checklist' }
+                }
+                tint={tab === 'mala' ? '#D97C32' : Brand.success}
+                title="Nada por aqui ainda"
+                subtitle={
+                  tab === 'mala'
+                    ? 'Liste o que vai na mala para não esquecer nada.'
+                    : 'Adicione tarefas para se organizar antes da viagem.'
+                }
+                actionLabel="Adicionar tarefa"
+                onAction={() => setIsAdding(true)}
+              />
+            )}
+
+            {tab === 'mala' ? (
+              <View style={styles.group}>{tabItems.map(renderRow)}</View>
+            ) : (
+              groups.map((group) => (
+                <Animated.View
+                  key={group.category}
+                  entering={FadeInDown.duration(300)}
+                  layout={LinearTransition}
+                  style={styles.group}>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {group.label}
+                  </ThemedText>
+                  {group.items.map(renderRow)}
+                </Animated.View>
+              ))
+            )}
+          </ScrollView>
+
+          <BottomActionBar>
+            {isAdding && (
+              <Animated.View
+                entering={FadeInDown.duration(250)}
+                exiting={FadeOutUp.duration(200)}
+                style={styles.addForm}>
+                {tab === 'todo' && (
+                  <CategoryPills options={TODO_CATEGORIES} selected={category} onSelect={setCategory} />
+                )}
+                <View style={styles.addRow}>
+                  <TextInput
+                    autoFocus
+                    placeholder={tab === 'mala' ? 'Novo item da mala' : 'Nova tarefa'}
+                    placeholderTextColor={theme.textSecondary}
+                    value={label}
+                    onChangeText={setLabel}
+                    onSubmitEditing={handleAdd}
+                    returnKeyType="done"
+                    style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundElement }]}
+                  />
+                  <PrimaryButton label="Salvar" onPress={handleAdd} />
+                </View>
+              </Animated.View>
+            )}
+            <PrimaryButton
+              label={isAdding ? 'Fechar' : 'Adicionar Tarefa'}
+              icon={isAdding ? undefined : ADD_ICON}
+              variant={isAdding ? 'secondary' : 'primary'}
+              fullWidth
+              onPress={() => setIsAdding((current) => !current)}
+            />
+          </BottomActionBar>
+        </FocusFade>
       </SafeAreaView>
     </ThemedView>
   );
@@ -142,31 +202,35 @@ function ChecklistRow({
   const theme = useTheme();
 
   return (
-    <View style={styles.row}>
-      <Pressable style={styles.rowMain} onPress={onToggle}>
-        <SymbolView
-          name={{
-            ios: item.isDone ? 'checkmark.circle.fill' : 'circle',
-            android: item.isDone ? 'check_circle' : 'radio_button_unchecked',
-            web: item.isDone ? 'check_circle' : 'radio_button_unchecked',
-          }}
-          size={20}
-          tintColor={item.isDone ? '#1F9254' : theme.textSecondary}
-        />
-        <ThemedText
-          style={item.isDone ? styles.doneLabel : undefined}
-          themeColor={item.isDone ? 'textSecondary' : 'text'}>
-          {item.label}
-        </ThemedText>
-      </Pressable>
-      <Pressable onPress={onDelete} hitSlop={8}>
-        <SymbolView
-          name={{ ios: 'trash', android: 'delete', web: 'delete' }}
-          size={16}
-          tintColor={theme.textSecondary}
-        />
-      </Pressable>
-    </View>
+    <Animated.View entering={FadeIn.duration(250)} exiting={FadeOut.duration(200)} layout={LinearTransition}>
+      <Surface style={styles.row}>
+        <Pressable style={styles.rowMain} onPress={onToggle}>
+          <Animated.View key={item.isDone ? 'done' : 'todo'} entering={FadeIn.duration(220)}>
+            <SymbolView
+              name={{
+                ios: item.isDone ? 'checkmark.circle.fill' : 'circle',
+                android: item.isDone ? 'check_circle' : 'radio_button_unchecked',
+                web: item.isDone ? 'check_circle' : 'radio_button_unchecked',
+              }}
+              size={22}
+              tintColor={item.isDone ? Brand.success : theme.textSecondary}
+            />
+          </Animated.View>
+          <ThemedText
+            style={[styles.label, item.isDone ? styles.doneLabel : undefined]}
+            themeColor={item.isDone ? 'textSecondary' : 'text'}>
+            {item.label}
+          </ThemedText>
+        </Pressable>
+        <Pressable onPress={onDelete} hitSlop={12}>
+          <SymbolView
+            name={{ ios: 'trash', android: 'delete', web: 'delete' }}
+            size={16}
+            tintColor={theme.textSecondary}
+          />
+        </Pressable>
+      </Surface>
+    </Animated.View>
   );
 }
 
@@ -177,43 +241,46 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
   },
-  header: {
-    paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.three,
-  },
   segmentWrapper: {
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.three,
+    paddingHorizontal: Layout.screenPadding,
+    paddingVertical: Layout.cardGap,
   },
   list: {
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+    paddingHorizontal: Layout.screenPadding,
+    paddingBottom: Layout.sectionGap,
+    gap: Layout.sectionGap,
   },
   progressCard: {
-    gap: Spacing.two,
+    gap: Spacing.three,
+  },
+  progressHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
   },
   group: {
-    gap: Spacing.two,
+    gap: Spacing.three,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: Spacing.three,
   },
   rowMain: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two,
+    gap: Spacing.three,
+    flexShrink: 1,
+    flexGrow: 1,
+  },
+  label: {
     flexShrink: 1,
   },
   doneLabel: {
     textDecorationLine: 'line-through',
   },
-  addSection: {
-    paddingHorizontal: Spacing.three,
-    paddingTop: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    gap: Spacing.two,
+  addForm: {
+    gap: Spacing.three,
   },
   addRow: {
     flexDirection: 'row',
@@ -222,9 +289,9 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    borderRadius: Spacing.two,
+    borderRadius: Radius.small,
     paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
+    paddingVertical: Spacing.three,
     fontSize: 16,
   },
 });

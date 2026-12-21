@@ -4,6 +4,10 @@ import { Collections, readCollection, updateCollection } from "./asyncStorageCli
 
 const COLLECTION_KEY = Collections.checklist;
 
+export function listAllChecklist(): Promise<ChecklistItem[]> {
+  return readCollection<ChecklistItem>(COLLECTION_KEY);
+}
+
 export async function listChecklistByTrip(tripId: string): Promise<ChecklistItem[]> {
   const items = await readCollection<ChecklistItem>(COLLECTION_KEY);
   return items

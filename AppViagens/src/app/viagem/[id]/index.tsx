@@ -1,19 +1,24 @@
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
+import type { ReactNode } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Badge } from '@/components/badge';
+import { FocusFade } from '@/components/focus-fade';
 import { PrimaryButton } from '@/components/primary-button';
 import { ProgressBar } from '@/components/progress-bar';
 import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { withOpacity } from '@/constants/style';
-import { BottomTabInset, Spacing } from '@/constants/theme';
+import { Layout } from '@/constants/layout';
+import { Brand, withOpacity } from '@/constants/style';
+import { Fonts, Spacing } from '@/constants/theme';
 import { useChecklist } from '@/hooks/use-checklist';
 import { useDocuments } from '@/hooks/use-documents';
 import { useItinerary } from '@/hooks/use-itinerary';
+import { useTabBarClearance } from '@/hooks/use-tab-bar-clearance';
 import { useTheme } from '@/hooks/use-theme';
 import { useTrip } from '@/hooks/use-trip';
 import { useTripId } from '@/hooks/use-trip-id';
@@ -27,34 +32,35 @@ export default function TripSummaryScreen() {
   const { documents } = useDocuments(id);
   const { items: itineraryItems } = useItinerary(id);
   const theme = useTheme();
+  const clearance = useTabBarClearance();
 
-  if (isLoading) {
+  if (isLoading || !trip) {
     return (
       <ThemedView style={styles.container}>
         <SafeAreaView style={styles.safeArea}>
-          <ThemedText themeColor="textSecondary">Carregando...</ThemedText>
-        </SafeAreaView>
-      </ThemedView>
-    );
-  }
-
-  if (!trip) {
-    return (
-      <ThemedView style={styles.container}>
-        <SafeAreaView style={styles.safeArea}>
-          <ThemedText themeColor="textSecondary">Viagem não encontrada.</ThemedText>
+          <ThemedText themeColor="textSecondary" style={styles.message}>
+            {isLoading ? 'Carregando...' : 'Viagem não encontrada.'}
+          </ThemedText>
         </SafeAreaView>
       </ThemedView>
     );
   }
 
   const remainingDays = daysUntil(trip.startDate);
+  const nights = countNights(trip.startDate, trip.endDate);
   const doneCount = checklistItems.filter((item) => item.isDone).length;
   const checklistProgress = checklistItems.length > 0 ? doneCount / checklistItems.length : 0;
   const todayIso = new Date().toISOString().slice(0, 10);
   const nextItineraryItem = itineraryItems
     .filter((item) => item.date >= todayIso)
-    .sort((a, b) => a.date.localeCompare(b.date) || a.order - b.order)[0];
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? ''))[0];
+
+  const status =
+    remainingDays > 0
+      ? { label: `Faltam ${remainingDays} dias`, variant: 'info' as const }
+      : trip.endDate >= todayIso
+        ? { label: 'Em andamento', variant: 'success' as const }
+        : { label: 'Viagem concluída', variant: 'neutral' as const };
 
   function handleDelete() {
     Alert.alert('Excluir viagem', `Excluir "${trip!.title}" e todos os seus dados?`, [
@@ -70,89 +76,114 @@ export default function TripSummaryScreen() {
     ]);
   }
 
+  const stats: { icon: SymbolName; tint: string; label: string; value: string; progress?: number }[] = [
+    {
+      icon: { ios: 'moon.stars', android: 'bedtime', web: 'bedtime' },
+      tint: Brand.primary,
+      label: 'Duração',
+      value: `${nights} ${nights === 1 ? 'noite' : 'noites'}`,
+    },
+    {
+      icon: { ios: 'folder', android: 'folder', web: 'folder' },
+      tint: '#B259D9',
+      label: 'Documentos',
+      value: `${documents.length} ${documents.length === 1 ? 'arquivo' : 'arquivos'}`,
+    },
+    {
+      icon: { ios: 'checklist', android: 'checklist', web: 'checklist' },
+      tint: Brand.success,
+      label: 'Checklist',
+      value:
+        checklistItems.length > 0
+          ? `${doneCount}/${checklistItems.length} · ${Math.round(checklistProgress * 100)}%`
+          : 'Sem itens',
+      progress: checklistItems.length > 0 ? checklistProgress : undefined,
+    },
+    {
+      icon: { ios: 'mappin.and.ellipse', android: 'place', web: 'place' },
+      tint: '#D97C32',
+      label: 'Próximo no roteiro',
+      value: nextItineraryItem
+        ? `${nextItineraryItem.time ? `${nextItineraryItem.time} · ` : ''}${nextItineraryItem.title}`
+        : 'Nada agendado',
+    },
+  ];
+
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-        <ScrollView contentContainerStyle={styles.content}>
-          <View style={styles.topRow}>
-            <Pressable onPress={() => router.back()} hitSlop={8}>
-              <SymbolView
-                name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }}
-                size={22}
-                tintColor={theme.text}
-              />
-            </Pressable>
-            <Pressable onPress={handleDelete} hitSlop={8}>
-              <SymbolView
-                name={{ ios: 'ellipsis.circle', android: 'more_horiz', web: 'more_horiz' }}
-                size={22}
-                tintColor={theme.text}
-              />
-            </Pressable>
-          </View>
-
-          <View style={styles.titleBlock}>
-            <ThemedText type="subtitle">{trip.destination}</ThemedText>
-            <View style={styles.dateRow}>
-              <SymbolView
-                name={{ ios: 'calendar', android: 'event', web: 'event' }}
-                size={14}
-                tintColor={theme.textSecondary}
-              />
-              <ThemedText type="small" themeColor="textSecondary">
-                {formatDateBR(trip.startDate)} — {formatDateBR(trip.endDate)}
-              </ThemedText>
+        <FocusFade>
+          <ScrollView
+            contentContainerStyle={[styles.content, { paddingBottom: clearance + Layout.sectionGap }]}
+            showsVerticalScrollIndicator={false}>
+            <View style={styles.topRow}>
+              <Pressable onPress={() => router.back()} hitSlop={12}>
+                <SymbolView
+                  name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }}
+                  size={22}
+                  tintColor={theme.text}
+                />
+              </Pressable>
+              <Pressable onPress={handleDelete} hitSlop={12}>
+                <SymbolView
+                  name={{ ios: 'trash', android: 'delete', web: 'delete' }}
+                  size={20}
+                  tintColor={theme.textSecondary}
+                />
+              </Pressable>
             </View>
-            {remainingDays >= 0 && <Badge label={`Faltam ${remainingDays} dias`} variant="info" />}
-          </View>
 
-          <View style={styles.statsGrid}>
-            <StatCard
-              icon={{ ios: 'moon.stars', android: 'bedtime', web: 'bedtime' }}
-              tint="#208AEF"
-              label="Duração"
-              value={`${countNights(trip.startDate, trip.endDate)} noites`}
-            />
-            <StatCard
-              icon={{ ios: 'folder', android: 'folder', web: 'folder' }}
-              tint="#B259D9"
-              label="Documentos"
-              value={`${documents.length} arquivos`}
-            />
-            <StatCard
-              icon={{ ios: 'checklist', android: 'checklist', web: 'checklist' }}
-              tint="#1F9254"
-              label="Checklist"
-              value={
-                checklistItems.length > 0 ? `${Math.round(checklistProgress * 100)}% concluído` : 'Vazio'
-              }>
-              {checklistItems.length > 0 && (
-                <ProgressBar progress={checklistProgress} tint="#1F9254" />
-              )}
-            </StatCard>
-            <StatCard
-              icon={{ ios: 'mappin.and.ellipse', android: 'place', web: 'place' }}
-              tint="#D97C32"
-              label="Próximo no roteiro"
-              value={nextItineraryItem ? nextItineraryItem.title : 'Nada agendado'}
-            />
-          </View>
-
-          {trip.notes && (
-            <Surface style={styles.notes}>
-              <ThemedText type="small" themeColor="textSecondary">
-                Notas
+            <View style={styles.titleBlock}>
+              <Badge label={status.label} variant={status.variant} />
+              <ThemedText type="subtitle" style={{ fontFamily: Fonts.rounded }}>
+                {trip.destination}
               </ThemedText>
-              <ThemedText>{trip.notes}</ThemedText>
-            </Surface>
-          )}
+              <View style={styles.dateRow}>
+                <SymbolView
+                  name={{ ios: 'calendar', android: 'event', web: 'event' }}
+                  size={14}
+                  tintColor={theme.textSecondary}
+                />
+                <ThemedText type="small" themeColor="textSecondary">
+                  {formatDateBR(trip.startDate)} — {formatDateBR(trip.endDate)}
+                </ThemedText>
+              </View>
+            </View>
 
-          <PrimaryButton
-            label="Editar viagem"
-            variant="secondary"
-            onPress={() => router.push({ pathname: '/nova-viagem', params: { id: trip.id } })}
-          />
-        </ScrollView>
+            <View style={styles.statsGrid}>
+              {stats.map((stat, index) => (
+                <Animated.View
+                  key={stat.label}
+                  entering={FadeInDown.delay(index * 70).duration(350)}
+                  style={styles.statWrapper}>
+                  <StatCard {...stat}>
+                    {stat.progress !== undefined && (
+                      <ProgressBar progress={stat.progress} tint={stat.tint} />
+                    )}
+                  </StatCard>
+                </Animated.View>
+              ))}
+            </View>
+
+            {trip.notes && (
+              <Animated.View entering={FadeInDown.delay(300).duration(350)}>
+                <Surface style={styles.notes}>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    Notas
+                  </ThemedText>
+                  <ThemedText>{trip.notes}</ThemedText>
+                </Surface>
+              </Animated.View>
+            )}
+
+            <PrimaryButton
+              label="Editar viagem"
+              variant="secondary"
+              fullWidth
+              onPress={() => router.push({ pathname: '/nova-viagem', params: { id: trip.id } })}
+            />
+          </ScrollView>
+        </FocusFade>
       </SafeAreaView>
     </ThemedView>
   );
@@ -169,7 +200,7 @@ function StatCard({
   tint: string;
   label: string;
   value: string;
-  children?: React.ReactNode;
+  children?: ReactNode;
 }) {
   return (
     <Surface style={styles.statCard}>
@@ -194,10 +225,12 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
   },
+  message: {
+    padding: Layout.screenPadding,
+  },
   content: {
-    padding: Spacing.four,
-    paddingBottom: BottomTabInset + Spacing.four,
-    gap: Spacing.four,
+    padding: Layout.screenPadding,
+    gap: Layout.sectionGap,
   },
   topRow: {
     flexDirection: 'row',
@@ -205,7 +238,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   titleBlock: {
-    gap: Spacing.half,
+    gap: Spacing.one,
+    alignItems: 'flex-start',
   },
   dateRow: {
     flexDirection: 'row',
@@ -215,11 +249,14 @@ const styles = StyleSheet.create({
   statsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: Spacing.three,
-    justifyContent: 'space-between',
+    gap: Layout.cardGap,
+  },
+  statWrapper: {
+    width: '47.5%',
+    flexGrow: 1,
   },
   statCard: {
-    flexBasis: '48%',
+    flex: 1,
     gap: Spacing.one,
   },
   statIconChip: {
@@ -228,8 +265,9 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
+    marginBottom: Spacing.one,
   },
   notes: {
-    gap: Spacing.half,
+    gap: Spacing.one,
   },
 });
