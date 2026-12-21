@@ -1,60 +1,68 @@
-import { Link, router } from 'expo-router';
-import { FlatList, Pressable, StyleSheet } from 'react-native';
+import { SymbolView } from 'expo-symbols';
+import { router } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
-import { useTrips } from '@/hooks/use-trips';
-import type { Trip } from '@/models';
-import { formatDateBR } from '@/utils/dates';
+import { Radius } from '@/constants/style';
+import { Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
-export default function TripsListScreen() {
-  const { trips, isLoading } = useTrips();
+// Visual only — there is no real authentication in this prototype. Every
+// option below simply moves on to the trips list.
+export default function WelcomeScreen() {
+  const theme = useTheme();
+
+  function continueToApp() {
+    router.replace('/minhas-viagens');
+  }
 
   return (
     <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-        <ThemedView style={styles.header}>
-          <ThemedText type="subtitle">Minhas Viagens</ThemedText>
-          <PrimaryButton label="Nova Viagem" onPress={() => router.push('/nova-viagem')} />
-        </ThemedView>
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.hero}>
+          <View style={styles.iconBadge}>
+            <SymbolView
+              name={{ ios: 'airplane', android: 'flight', web: 'flight' }}
+              size={48}
+              tintColor="#ffffff"
+            />
+          </View>
+          <ThemedText type="title" style={[styles.title, { fontFamily: Fonts.rounded }]}>
+            Bem-vindo ao{'\n'}Pasta de Viagem
+          </ThemedText>
+        </View>
 
-        {!isLoading && trips.length === 0 && (
-          <ThemedView style={styles.emptyState}>
-            <ThemedText themeColor="textSecondary">
-              Nenhuma viagem cadastrada ainda. Toque em &quot;Nova Viagem&quot; para começar.
+        <View style={styles.actions}>
+          <Pressable
+            style={({ pressed }) => [styles.oauthButton, { borderColor: theme.backgroundSelected }, pressed && styles.pressed]}
+            onPress={continueToApp}>
+            <ThemedText type="code" style={styles.oauthIcon}>
+              G
             </ThemedText>
-          </ThemedView>
-        )}
+            <ThemedText type="smallBold">Continuar com Google</ThemedText>
+          </Pressable>
 
-        <FlatList
-          data={trips}
-          keyExtractor={(trip) => trip.id}
-          contentContainerStyle={styles.list}
-          renderItem={({ item }) => <TripRow trip={item} />}
-        />
+          <Pressable
+            style={({ pressed }) => [styles.oauthButton, { borderColor: theme.backgroundSelected }, pressed && styles.pressed]}
+            onPress={continueToApp}>
+            <SymbolView
+              name={{ ios: 'apple.logo', android: 'phone_iphone', web: 'phone_iphone' }}
+              size={18}
+              tintColor={theme.text}
+            />
+            <ThemedText type="smallBold">Continuar com Apple</ThemedText>
+          </Pressable>
+
+          <Pressable onPress={continueToApp} style={styles.emailLink}>
+            <ThemedText type="small" themeColor="textSecondary">
+              ou entrar com e-mail
+            </ThemedText>
+          </Pressable>
+        </View>
       </SafeAreaView>
     </ThemedView>
-  );
-}
-
-function TripRow({ trip }: { trip: Trip }) {
-  return (
-    <Link href={{ pathname: '/viagem/[id]/index', params: { id: trip.id } }} asChild>
-      <Pressable>
-        {({ pressed }) => (
-          <ThemedView type="backgroundElement" style={[styles.card, pressed && styles.cardPressed]}>
-            <ThemedText type="smallBold">{trip.title}</ThemedText>
-            <ThemedText themeColor="textSecondary">{trip.destination}</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              {formatDateBR(trip.startDate)} — {formatDateBR(trip.endDate)}
-            </ThemedText>
-          </ThemedView>
-        )}
-      </Pressable>
-    </Link>
   );
 }
 
@@ -64,29 +72,55 @@ const styles = StyleSheet.create({
   },
   safeArea: {
     flex: 1,
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: Spacing.four,
+    paddingVertical: Spacing.six,
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
+    width: '100%',
   },
-  header: {
+  hero: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.four,
+  },
+  iconBadge: {
+    width: 96,
+    height: 96,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    experimental_backgroundImage: 'linear-gradient(180deg, #3C9FFE, #0274DF)',
+  },
+  title: {
+    textAlign: 'center',
+    fontSize: 32,
+    lineHeight: 38,
+  },
+  actions: {
+    width: '100%',
+    gap: Spacing.three,
+  },
+  oauthButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: Spacing.four,
+    justifyContent: 'center',
+    gap: Spacing.two,
+    borderWidth: 1,
+    borderRadius: Radius.pill,
     paddingVertical: Spacing.three,
   },
-  list: {
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.three,
-    paddingBottom: Spacing.six,
+  oauthIcon: {
+    fontSize: 16,
+    fontWeight: '700',
   },
-  card: {
-    borderRadius: Spacing.three,
-    padding: Spacing.three,
-    gap: Spacing.half,
-  },
-  cardPressed: {
+  pressed: {
     opacity: 0.7,
   },
-  emptyState: {
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.four,
+  emailLink: {
+    alignItems: 'center',
+    paddingVertical: Spacing.two,
   },
 });

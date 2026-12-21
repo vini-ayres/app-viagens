@@ -1,17 +1,31 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { SymbolView } from 'expo-symbols';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Badge } from '@/components/badge';
 import { PrimaryButton } from '@/components/primary-button';
+import { ProgressBar } from '@/components/progress-bar';
+import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { withOpacity } from '@/constants/style';
 import { Spacing } from '@/constants/theme';
+import { useChecklist } from '@/hooks/use-checklist';
+import { useDocuments } from '@/hooks/use-documents';
+import { useItinerary } from '@/hooks/use-itinerary';
+import { useTheme } from '@/hooks/use-theme';
 import { useTrip } from '@/hooks/use-trip';
-import { countNights, formatDateBR } from '@/utils/dates';
+import { countNights, daysUntil, formatDateBR } from '@/utils/dates';
+import type { SymbolName } from '@/utils/symbol';
 
 export default function TripSummaryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { trip, isLoading, removeTrip } = useTrip(id);
+  const { items: checklistItems } = useChecklist(id);
+  const { documents } = useDocuments(id);
+  const { items: itineraryItems } = useItinerary(id);
+  const theme = useTheme();
 
   if (isLoading) {
     return (
@@ -33,6 +47,14 @@ export default function TripSummaryScreen() {
     );
   }
 
+  const remainingDays = daysUntil(trip.startDate);
+  const doneCount = checklistItems.filter((item) => item.isDone).length;
+  const checklistProgress = checklistItems.length > 0 ? doneCount / checklistItems.length : 0;
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const nextItineraryItem = itineraryItems
+    .filter((item) => item.date >= todayIso)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.order - b.order)[0];
+
   function handleDelete() {
     Alert.alert('Excluir viagem', `Excluir "${trip!.title}" e todos os seus dados?`, [
       { text: 'Cancelar', style: 'cancel' },
@@ -41,7 +63,7 @@ export default function TripSummaryScreen() {
         style: 'destructive',
         onPress: async () => {
           await removeTrip();
-          router.replace('/');
+          router.replace('/minhas-viagens');
         },
       },
     ]);
@@ -51,46 +73,116 @@ export default function TripSummaryScreen() {
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
         <ScrollView contentContainerStyle={styles.content}>
-          <ThemedText type="subtitle">{trip.title}</ThemedText>
-          <ThemedText themeColor="textSecondary">{trip.destination}</ThemedText>
+          <View style={styles.topRow}>
+            <Pressable onPress={() => router.back()} hitSlop={8}>
+              <SymbolView
+                name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }}
+                size={22}
+                tintColor={theme.text}
+              />
+            </Pressable>
+            <Pressable onPress={handleDelete} hitSlop={8}>
+              <SymbolView
+                name={{ ios: 'ellipsis.circle', android: 'more_horiz', web: 'more_horiz' }}
+                size={22}
+                tintColor={theme.text}
+              />
+            </Pressable>
+          </View>
 
-          <ThemedView type="backgroundElement" style={styles.infoCard}>
-            <InfoRow label="Ida" value={formatDateBR(trip.startDate)} />
-            <InfoRow label="Volta" value={formatDateBR(trip.endDate)} />
-            <InfoRow label="Duração" value={`${countNights(trip.startDate, trip.endDate)} noites`} />
-          </ThemedView>
+          <View style={styles.titleBlock}>
+            <ThemedText type="subtitle">{trip.destination}</ThemedText>
+            <View style={styles.dateRow}>
+              <SymbolView
+                name={{ ios: 'calendar', android: 'event', web: 'event' }}
+                size={14}
+                tintColor={theme.textSecondary}
+              />
+              <ThemedText type="small" themeColor="textSecondary">
+                {formatDateBR(trip.startDate)} — {formatDateBR(trip.endDate)}
+              </ThemedText>
+            </View>
+            {remainingDays >= 0 && <Badge label={`Faltam ${remainingDays} dias`} variant="info" />}
+          </View>
+
+          <View style={styles.statsGrid}>
+            <StatCard
+              icon={{ ios: 'moon.stars', android: 'bedtime', web: 'bedtime' }}
+              tint="#208AEF"
+              label="Duração"
+              value={`${countNights(trip.startDate, trip.endDate)} noites`}
+            />
+            <StatCard
+              icon={{ ios: 'folder', android: 'folder', web: 'folder' }}
+              tint="#B259D9"
+              label="Documentos"
+              value={`${documents.length} arquivos`}
+            />
+            <StatCard
+              icon={{ ios: 'checklist', android: 'checklist', web: 'checklist' }}
+              tint="#1F9254"
+              label="Checklist"
+              value={
+                checklistItems.length > 0 ? `${Math.round(checklistProgress * 100)}% concluído` : 'Vazio'
+              }>
+              {checklistItems.length > 0 && (
+                <ProgressBar progress={checklistProgress} tint="#1F9254" />
+              )}
+            </StatCard>
+            <StatCard
+              icon={{ ios: 'mappin.and.ellipse', android: 'place', web: 'place' }}
+              tint="#D97C32"
+              label="Próximo no roteiro"
+              value={nextItineraryItem ? nextItineraryItem.title : 'Nada agendado'}
+            />
+          </View>
 
           {trip.notes && (
-            <ThemedView style={styles.notes}>
+            <Surface style={styles.notes}>
               <ThemedText type="small" themeColor="textSecondary">
                 Notas
               </ThemedText>
               <ThemedText>{trip.notes}</ThemedText>
-            </ThemedView>
+            </Surface>
           )}
 
-          <ThemedView style={styles.actions}>
-            <PrimaryButton
-              label="Editar viagem"
-              variant="secondary"
-              onPress={() => router.push({ pathname: '/nova-viagem', params: { id: trip.id } })}
-            />
-            <PrimaryButton label="Excluir viagem" variant="destructive" onPress={handleDelete} />
-          </ThemedView>
+          <PrimaryButton
+            label="Editar viagem"
+            variant="secondary"
+            onPress={() => router.push({ pathname: '/nova-viagem', params: { id: trip.id } })}
+          />
         </ScrollView>
       </SafeAreaView>
     </ThemedView>
   );
 }
 
-function InfoRow({ label, value }: { label: string; value: string }) {
+function StatCard({
+  icon,
+  tint,
+  label,
+  value,
+  children,
+}: {
+  icon: SymbolName;
+  tint: string;
+  label: string;
+  value: string;
+  children?: React.ReactNode;
+}) {
   return (
-    <View style={styles.infoRow}>
+    <Surface style={styles.statCard}>
+      <View style={[styles.statIconChip, { backgroundColor: withOpacity(tint, 0.15) }]}>
+        <SymbolView name={icon} size={18} tintColor={tint} />
+      </View>
       <ThemedText type="small" themeColor="textSecondary">
         {label}
       </ThemedText>
-      <ThemedText type="smallBold">{value}</ThemedText>
-    </View>
+      <ThemedText type="smallBold" numberOfLines={2}>
+        {value}
+      </ThemedText>
+      {children}
+    </Surface>
   );
 }
 
@@ -103,22 +195,39 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: Spacing.four,
-    gap: Spacing.three,
+    gap: Spacing.four,
   },
-  infoCard: {
-    borderRadius: Spacing.three,
-    padding: Spacing.three,
-    gap: Spacing.two,
-  },
-  infoRow: {
+  topRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  titleBlock: {
+    gap: Spacing.half,
+  },
+  dateRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
+  },
+  statsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.three,
+    justifyContent: 'space-between',
+  },
+  statCard: {
+    flexBasis: '48%',
+    gap: Spacing.one,
+  },
+  statIconChip: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   notes: {
     gap: Spacing.half,
-  },
-  actions: {
-    gap: Spacing.two,
-    marginTop: Spacing.three,
   },
 });

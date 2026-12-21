@@ -18,7 +18,7 @@ export default function TripTabsLayout() {
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="cofre">
-        <NativeTabs.Trigger.Label>Cofre</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>Documentos</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="lock.doc" md="folder" />
       </NativeTabs.Trigger>
 

@@ -6,6 +6,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CategoryPills } from '@/components/category-pills';
 import { PrimaryButton } from '@/components/primary-button';
+import { ProgressBar } from '@/components/progress-bar';
+import { SegmentedControl } from '@/components/segmented-control';
+import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { CHECKLIST_CATEGORY_OPTIONS } from '@/constants/categories';
@@ -14,24 +17,38 @@ import { useChecklist } from '@/hooks/use-checklist';
 import { useTheme } from '@/hooks/use-theme';
 import type { ChecklistCategory, ChecklistItem } from '@/models';
 
+type Tab = 'todo' | 'mala';
+
+const TODO_CATEGORIES = CHECKLIST_CATEGORY_OPTIONS.filter((option) => option.value !== 'bagagem');
+
 export default function ChecklistScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { items, addItem, toggleItem, deleteItem } = useChecklist(id);
+  const [tab, setTab] = useState<Tab>('todo');
   const [label, setLabel] = useState('');
   const [category, setCategory] = useState<ChecklistCategory>('documentos');
   const theme = useTheme();
 
+  const tabItems = useMemo(
+    () => items.filter((item) => (tab === 'mala' ? item.category === 'bagagem' : item.category !== 'bagagem')),
+    [items, tab]
+  );
+
+  const doneCount = tabItems.filter((item) => item.isDone).length;
+  const progress = tabItems.length > 0 ? doneCount / tabItems.length : 0;
+
   const groups = useMemo(() => {
-    return CHECKLIST_CATEGORY_OPTIONS.map((option) => ({
+    if (tab === 'mala') return [];
+    return TODO_CATEGORIES.map((option) => ({
       category: option.value,
       label: option.label,
-      items: items.filter((item) => item.category === option.value),
+      items: tabItems.filter((item) => item.category === option.value),
     })).filter((group) => group.items.length > 0);
-  }, [items]);
+  }, [tabItems, tab]);
 
   async function handleAdd() {
     if (!label.trim()) return;
-    await addItem(label.trim(), category);
+    await addItem(label.trim(), tab === 'mala' ? 'bagagem' : category);
     setLabel('');
   }
 
@@ -42,17 +59,29 @@ export default function ChecklistScreen() {
           <ThemedText type="subtitle">Checklist</ThemedText>
         </ThemedView>
 
-        <ScrollView contentContainerStyle={styles.list}>
-          {groups.length === 0 && (
-            <ThemedText themeColor="textSecondary">Nenhum item na checklist ainda.</ThemedText>
-          )}
+        <View style={styles.segmentWrapper}>
+          <SegmentedControl
+            options={[
+              { value: 'todo', label: 'To-Do Pré-Viagem' },
+              { value: 'mala', label: 'Mala' },
+            ]}
+            selected={tab}
+            onSelect={setTab}
+          />
+        </View>
 
-          {groups.map((group) => (
-            <View key={group.category} style={styles.group}>
-              <ThemedText type="small" themeColor="textSecondary">
-                {group.label}
-              </ThemedText>
-              {group.items.map((item) => (
+        <ScrollView contentContainerStyle={styles.list}>
+          <Surface style={styles.progressCard}>
+            <ThemedText type="smallBold">Checklist da viagem</ThemedText>
+            <ProgressBar progress={progress} tint="#1F9254" />
+            <ThemedText type="small" themeColor="textSecondary">
+              {tabItems.length > 0 ? `${Math.round(progress * 100)}% concluído` : 'Nenhum item ainda'}
+            </ThemedText>
+          </Surface>
+
+          {tab === 'mala' ? (
+            <View style={styles.group}>
+              {tabItems.map((item) => (
                 <ChecklistRow
                   key={item.id}
                   item={item}
@@ -61,18 +90,32 @@ export default function ChecklistScreen() {
                 />
               ))}
             </View>
-          ))}
+          ) : (
+            groups.map((group) => (
+              <View key={group.category} style={styles.group}>
+                <ThemedText type="small" themeColor="textSecondary">
+                  {group.label}
+                </ThemedText>
+                {group.items.map((item) => (
+                  <ChecklistRow
+                    key={item.id}
+                    item={item}
+                    onToggle={() => toggleItem(item.id)}
+                    onDelete={() => deleteItem(item.id)}
+                  />
+                ))}
+              </View>
+            ))
+          )}
         </ScrollView>
 
         <ThemedView type="backgroundElement" style={styles.addSection}>
-          <CategoryPills
-            options={CHECKLIST_CATEGORY_OPTIONS}
-            selected={category}
-            onSelect={setCategory}
-          />
+          {tab === 'todo' && (
+            <CategoryPills options={TODO_CATEGORIES} selected={category} onSelect={setCategory} />
+          )}
           <View style={styles.addRow}>
             <TextInput
-              placeholder="Novo item da checklist"
+              placeholder={tab === 'mala' ? 'Novo item da mala' : 'Novo item da checklist'}
               placeholderTextColor={theme.textSecondary}
               value={label}
               onChangeText={setLabel}
@@ -108,9 +151,11 @@ function ChecklistRow({
             web: item.isDone ? 'check_circle' : 'radio_button_unchecked',
           }}
           size={20}
-          tintColor={item.isDone ? '#208AEF' : theme.textSecondary}
+          tintColor={item.isDone ? '#1F9254' : theme.textSecondary}
         />
-        <ThemedText style={item.isDone && styles.doneLabel} themeColor={item.isDone ? 'textSecondary' : 'text'}>
+        <ThemedText
+          style={item.isDone ? styles.doneLabel : undefined}
+          themeColor={item.isDone ? 'textSecondary' : 'text'}>
           {item.label}
         </ThemedText>
       </Pressable>
@@ -136,9 +181,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     paddingTop: Spacing.three,
   },
+  segmentWrapper: {
+    paddingHorizontal: Spacing.four,
+    paddingVertical: Spacing.three,
+  },
   list: {
-    padding: Spacing.four,
+    paddingHorizontal: Spacing.four,
     gap: Spacing.four,
+  },
+  progressCard: {
+    gap: Spacing.two,
   },
   group: {
     gap: Spacing.two,

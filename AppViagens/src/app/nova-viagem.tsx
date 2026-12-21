@@ -64,7 +64,7 @@ function TripForm({ editingTripId, trip }: { editingTripId?: string; trip?: Trip
     }
 
     const created = await addTrip(input);
-    router.replace({ pathname: '/viagem/[id]/index', params: { id: created.id } });
+    router.replace({ pathname: '/viagem/[id]', params: { id: created.id } });
   }
 
   return (
