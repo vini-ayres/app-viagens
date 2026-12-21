@@ -1,98 +1,92 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
+import { Link, router } from 'expo-router';
+import { FlatList, Pressable, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
+import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
+import { useTrips } from '@/hooks/use-trips';
+import type { Trip } from '@/models';
+import { formatDateBR } from '@/utils/dates';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+export default function TripsListScreen() {
+  const { trips, isLoading } = useTrips();
+
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
+    <ThemedView style={styles.container}>
+      <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+        <ThemedView style={styles.header}>
+          <ThemedText type="subtitle">Minhas Viagens</ThemedText>
+          <PrimaryButton label="Nova Viagem" onPress={() => router.push('/nova-viagem')} />
+        </ThemedView>
+
+        {!isLoading && trips.length === 0 && (
+          <ThemedView style={styles.emptyState}>
+            <ThemedText themeColor="textSecondary">
+              Nenhuma viagem cadastrada ainda. Toque em &quot;Nova Viagem&quot; para começar.
+            </ThemedText>
+          </ThemedView>
+        )}
+
+        <FlatList
+          data={trips}
+          keyExtractor={(trip) => trip.id}
+          contentContainerStyle={styles.list}
+          renderItem={({ item }) => <TripRow trip={item} />}
+        />
+      </SafeAreaView>
+    </ThemedView>
   );
 }
 
-export default function HomeScreen() {
+function TripRow({ trip }: { trip: Trip }) {
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+    <Link href={{ pathname: '/viagem/[id]/index', params: { id: trip.id } }} asChild>
+      <Pressable>
+        {({ pressed }) => (
+          <ThemedView type="backgroundElement" style={[styles.card, pressed && styles.cardPressed]}>
+            <ThemedText type="smallBold">{trip.title}</ThemedText>
+            <ThemedText themeColor="textSecondary">{trip.destination}</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              {formatDateBR(trip.startDate)} — {formatDateBR(trip.endDate)}
+            </ThemedText>
+          </ThemedView>
+        )}
+      </Pressable>
+    </Link>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
   },
   safeArea: {
     flex: 1,
-    paddingHorizontal: Spacing.four,
+  },
+  header: {
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
+    justifyContent: 'space-between',
     paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+    paddingVertical: Spacing.three,
   },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
+  list: {
+    paddingHorizontal: Spacing.four,
     gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
+    paddingBottom: Spacing.six,
+  },
+  card: {
+    borderRadius: Spacing.three,
+    padding: Spacing.three,
+    gap: Spacing.half,
+  },
+  cardPressed: {
+    opacity: 0.7,
+  },
+  emptyState: {
+    paddingHorizontal: Spacing.four,
     paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
   },
 });
