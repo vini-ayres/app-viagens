@@ -1,31 +1,24 @@
 import * as DocumentPicker from 'expo-document-picker';
 import * as Sharing from 'expo-sharing';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback } from 'react';
 
 import type { DocumentCategory, TripDocument } from '@/models';
-import { addDocument, copyPickedFileToVault, listDocumentsByTrip, removeDocument } from '@/storage';
+import {
+  addDocument,
+  Collections,
+  copyPickedFileToVault,
+  listDocumentsByTrip,
+  removeDocument,
+} from '@/storage';
+
+import { useLiveQuery } from './use-live-query';
+
+const COLLECTIONS = [Collections.documents];
+const EMPTY: TripDocument[] = [];
 
 export function useDocuments(tripId: string) {
-  const [documents, setDocuments] = useState<TripDocument[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-
-  const reload = useCallback(async () => {
-    setDocuments(await listDocumentsByTrip(tripId));
-  }, [tripId]);
-
-  useEffect(() => {
-    let isMounted = true;
-    (async () => {
-      const found = await listDocumentsByTrip(tripId);
-      if (isMounted) {
-        setDocuments(found);
-        setIsLoading(false);
-      }
-    })();
-    return () => {
-      isMounted = false;
-    };
-  }, [tripId]);
+  const fetchDocuments = useCallback(() => listDocumentsByTrip(tripId), [tripId]);
+  const { data, isLoading } = useLiveQuery(COLLECTIONS, fetchDocuments, EMPTY);
 
   const importDocument = useCallback(
     async (category: DocumentCategory) => {
@@ -43,9 +36,8 @@ export function useDocuments(tripId: string) {
         localUri,
         category,
       });
-      await reload();
     },
-    [tripId, reload]
+    [tripId]
   );
 
   const openDocument = useCallback(async (document: TripDocument) => {
@@ -54,13 +46,11 @@ export function useDocuments(tripId: string) {
     }
   }, []);
 
-  const deleteDocument = useCallback(
-    async (documentId: string) => {
-      await removeDocument(documentId);
-      await reload();
-    },
-    [reload]
-  );
-
-  return { documents, isLoading, importDocument, openDocument, deleteDocument };
+  return {
+    documents: data,
+    isLoading,
+    importDocument,
+    openDocument,
+    deleteDocument: removeDocument,
+  };
 }

@@ -2,16 +2,30 @@ import { generateId } from "@/utils/id";
 import { nowIso } from "@/utils/dates";
 import type { ChecklistItem, ItineraryItem, Trip } from "@/models";
 import { listTrips } from "./tripsRepository";
-import { writeCollection } from "./asyncStorageClient";
+import { readFlag, writeCollection, writeFlag } from "./asyncStorageClient";
+
+const SEEDED_FLAG = "seeded";
+let seedPromise: Promise<void> | null = null;
 
 /**
  * Populates the local storage with fictitious trips on first run, so the
- * prototype has data to show without requiring manual input. Only runs when
- * there are no trips yet — it never overwrites real user data.
+ * prototype has data to show without requiring manual input. Runs at most
+ * once per install (and once per session even with concurrent callers), and
+ * never overwrites existing user data.
  */
-export async function seedIfEmpty(): Promise<void> {
+export function seedIfEmpty(): Promise<void> {
+  seedPromise ??= runSeed();
+  return seedPromise;
+}
+
+async function runSeed(): Promise<void> {
+  if (await readFlag(SEEDED_FLAG)) return;
+
   const existingTrips = await listTrips();
-  if (existingTrips.length > 0) return;
+  if (existingTrips.length > 0) {
+    await writeFlag(SEEDED_FLAG);
+    return;
+  }
 
   const timestamp = nowIso();
   const lisboaId = generateId();
@@ -66,4 +80,5 @@ export async function seedIfEmpty(): Promise<void> {
     { id: generateId(), tripId: lisboaId, date: "2026-12-31", time: "22:00", title: "Réveillon no Terreiro do Paço", order: 0 },
   ];
   await writeCollection("itinerary", itinerary);
+  await writeFlag(SEEDED_FLAG);
 }

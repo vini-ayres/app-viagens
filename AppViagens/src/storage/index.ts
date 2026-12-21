@@ -4,3 +4,5 @@ export * from "./checklistRepository";
 export * from "./itineraryRepository";
 export * from "./fileStorage";
 export * from "./seed";
+export { Collections } from "./asyncStorageClient";
+export { subscribeToCollection } from "./changeEmitter";

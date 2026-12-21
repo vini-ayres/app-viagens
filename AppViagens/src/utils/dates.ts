@@ -18,6 +18,27 @@ export function countNights(startDate: string, endDate: string): number {
   return Math.max(0, Math.round(diffMs / (1000 * 60 * 60 * 24)));
 }
 
+/** Accepts "dd/mm/aaaa" or "aaaa-mm-dd" and returns a valid ISO date, or null. */
+export function parseDateInput(text: string): string | null {
+  const value = text.trim();
+  const br = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value);
+  const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(value);
+  const [year, month, day] = br
+    ? [Number(br[3]), Number(br[2]), Number(br[1])]
+    : iso
+      ? [Number(iso[1]), Number(iso[2]), Number(iso[3])]
+      : [NaN, NaN, NaN];
+
+  const date = new Date(year, month - 1, day);
+  const isValid =
+    date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+  if (!isValid) return null;
+
+  const mm = String(month).padStart(2, '0');
+  const dd = String(day).padStart(2, '0');
+  return `${year}-${mm}-${dd}`;
+}
+
 export function daysUntil(dateIso: string): number {
   const today = new Date();
   today.setHours(0, 0, 0, 0);

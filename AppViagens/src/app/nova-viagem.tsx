@@ -9,8 +9,9 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useTrip } from '@/hooks/use-trip';
-import { useTrips } from '@/hooks/use-trips';
 import type { Trip } from '@/models';
+import { createTrip, updateTrip } from '@/storage';
+import { formatDateBR, parseDateInput } from '@/utils/dates';
 
 export default function NovaViagemScreen() {
   const { id: editingTripId } = useLocalSearchParams<{ id?: string }>();
@@ -34,37 +35,50 @@ export default function NovaViagemScreen() {
 }
 
 function TripForm({ editingTripId, trip }: { editingTripId?: string; trip?: Trip }) {
-  const { addTrip } = useTrips();
-  const { editTrip } = useTrip(editingTripId ?? '');
-
   const [title, setTitle] = useState(trip?.title ?? '');
   const [destination, setDestination] = useState(trip?.destination ?? '');
-  const [startDate, setStartDate] = useState(trip?.startDate ?? '');
-  const [endDate, setEndDate] = useState(trip?.endDate ?? '');
+  const [startDate, setStartDate] = useState(trip ? formatDateBR(trip.startDate) : '');
+  const [endDate, setEndDate] = useState(trip ? formatDateBR(trip.endDate) : '');
   const [notes, setNotes] = useState(trip?.notes ?? '');
+  const [isSaving, setIsSaving] = useState(false);
 
   async function handleSubmit() {
-    if (!title.trim() || !destination.trim() || !startDate.trim() || !endDate.trim()) {
-      Alert.alert('Campos obrigatórios', 'Preencha título, destino e as datas de ida e volta.');
+    if (!title.trim() || !destination.trim()) {
+      Alert.alert('Campos obrigatórios', 'Preencha o título e o destino da viagem.');
+      return;
+    }
+
+    const start = parseDateInput(startDate);
+    const end = parseDateInput(endDate);
+    if (!start || !end) {
+      Alert.alert('Datas inválidas', 'Use o formato dd/mm/aaaa nas datas de ida e volta.');
+      return;
+    }
+    if (end < start) {
+      Alert.alert('Datas inválidas', 'A data de volta não pode ser anterior à data de ida.');
       return;
     }
 
     const input = {
       title: title.trim(),
       destination: destination.trim(),
-      startDate: startDate.trim(),
-      endDate: endDate.trim(),
+      startDate: start,
+      endDate: end,
       notes: notes.trim() || undefined,
     };
 
-    if (editingTripId) {
-      await editTrip(input);
+    setIsSaving(true);
+    try {
+      if (editingTripId) {
+        await updateTrip(editingTripId, input);
+      } else {
+        await createTrip(input);
+      }
       router.back();
-      return;
+    } catch {
+      Alert.alert('Erro ao salvar', 'Não foi possível salvar a viagem. Tente novamente.');
+      setIsSaving(false);
     }
-
-    const created = await addTrip(input);
-    router.replace({ pathname: '/viagem/[id]', params: { id: created.id } });
   }
 
   return (
@@ -84,17 +98,19 @@ function TripForm({ editingTripId, trip }: { editingTripId?: string; trip?: Trip
             onChangeText={setDestination}
           />
           <FormField
-            label="Data de ida (AAAA-MM-DD)"
-            placeholder="2026-12-27"
+            label="Data de ida (dd/mm/aaaa)"
+            placeholder="27/12/2026"
             value={startDate}
             onChangeText={setStartDate}
+            keyboardType="numbers-and-punctuation"
             autoCapitalize="none"
           />
           <FormField
-            label="Data de volta (AAAA-MM-DD)"
-            placeholder="2027-01-03"
+            label="Data de volta (dd/mm/aaaa)"
+            placeholder="03/01/2027"
             value={endDate}
             onChangeText={setEndDate}
+            keyboardType="numbers-and-punctuation"
             autoCapitalize="none"
           />
           <FormField
@@ -109,6 +125,7 @@ function TripForm({ editingTripId, trip }: { editingTripId?: string; trip?: Trip
           <PrimaryButton
             label={editingTripId ? 'Salvar alterações' : 'Criar viagem'}
             onPress={handleSubmit}
+            disabled={isSaving}
           />
         </ScrollView>
       </SafeAreaView>

@@ -18,11 +18,18 @@ import { getTripCoverUri } from '@/utils/images';
 export default function TripsListScreen() {
   const { trips, isLoading } = useTrips();
 
-  const sortedTrips = useMemo(
-    () => [...trips].sort((a, b) => a.startDate.localeCompare(b.startDate)),
-    [trips]
-  );
-  const [featuredTrip, ...otherTrips] = sortedTrips;
+  const { featuredTrip, otherTrips } = useMemo(() => {
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const upcoming = trips
+      .filter((trip) => trip.endDate >= todayIso)
+      .sort((a, b) => a.startDate.localeCompare(b.startDate));
+    const past = trips
+      .filter((trip) => trip.endDate < todayIso)
+      .sort((a, b) => b.startDate.localeCompare(a.startDate));
+    const [featured, ...restUpcoming] = upcoming.length > 0 ? upcoming : past;
+    const rest = upcoming.length > 0 ? [...restUpcoming, ...past] : past.slice(1);
+    return { featuredTrip: featured, otherTrips: rest };
+  }, [trips]);
 
   return (
     <ThemedView style={styles.container}>
