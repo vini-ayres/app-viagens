@@ -1,0 +1,45 @@
+import { generateId } from "@/utils/id";
+import { nowIso } from "@/utils/dates";
+import type { ChecklistItem, ItineraryItem, Trip } from "@/models";
+import { listTrips } from "./tripsRepository";
+import { writeCollection } from "./asyncStorageClient";
+
+/**
+ * Populates the local storage with a fictitious trip on first run, so the
+ * prototype has data to show without requiring manual input. Only runs when
+ * there are no trips yet — it never overwrites real user data.
+ */
+export async function seedIfEmpty(): Promise<void> {
+  const existingTrips = await listTrips();
+  if (existingTrips.length > 0) return;
+
+  const timestamp = nowIso();
+  const tripId = generateId();
+
+  const trip: Trip = {
+    id: tripId,
+    title: "Fim de ano em Lisboa",
+    destination: "Lisboa, Portugal",
+    startDate: "2026-12-27",
+    endDate: "2027-01-03",
+    notes: "Viagem fictícia de teste do protótipo.",
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  };
+  await writeCollection("trips", [trip]);
+
+  const checklist: ChecklistItem[] = [
+    { id: generateId(), tripId, label: "Passaporte válido", category: "documentos", isDone: true, order: 0 },
+    { id: generateId(), tripId, label: "Seguro viagem", category: "documentos", isDone: false, order: 1 },
+    { id: generateId(), tripId, label: "Adaptador de tomada", category: "bagagem", isDone: false, order: 2 },
+    { id: generateId(), tripId, label: "Confirmar hospedagem", category: "antes_de_viajar", isDone: false, order: 3 },
+  ];
+  await writeCollection("checklist", checklist);
+
+  const itinerary: ItineraryItem[] = [
+    { id: generateId(), tripId, date: "2026-12-27", time: "14:00", title: "Chegada e check-in", location: "Hotel Baixa", order: 0 },
+    { id: generateId(), tripId, date: "2026-12-28", time: "10:00", title: "Passeio pelo Castelo de São Jorge", order: 0 },
+    { id: generateId(), tripId, date: "2026-12-31", time: "22:00", title: "Réveillon no Terreiro do Paço", order: 0 },
+  ];
+  await writeCollection("itinerary", itinerary);
+}
