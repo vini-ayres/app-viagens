@@ -117,8 +117,6 @@ export default function ItineraryScreen() {
                   tint="#D97C32"
                   title="Dia livre"
                   subtitle="Nenhuma etapa planejada para este dia. Que tal adicionar uma?"
-                  actionLabel="Adicionar etapa"
-                  onAction={() => setIsAdding(true)}
                 />
               )}
 

@@ -156,8 +156,6 @@ export default function ChecklistScreen() {
                       ? "Liste o que vai na mala para não esquecer nada."
                       : "Adicione tarefas para se organizar antes da viagem."
                   }
-                  actionLabel="Adicionar tarefa"
-                  onAction={() => setIsAdding(true)}
                 />
               )}
 

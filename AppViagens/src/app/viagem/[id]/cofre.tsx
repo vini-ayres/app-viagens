@@ -11,7 +11,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { BottomActionBar } from "@/components/bottom-action-bar";
 import { CategoryIconTile } from "@/components/category-icon-tile";
-import { EmptyState } from "@/components/empty-state";
 import { FocusFade } from "@/components/focus-fade";
 import { HomeButton } from "@/components/home-button";
 import { ADD_ICON, PrimaryButton } from "@/components/primary-button";
@@ -35,7 +34,7 @@ import { formatDateBR } from "@/utils/dates";
 
 export default function DocumentVaultScreen() {
   const id = useTripId();
-  const { documents, isLoading, importDocument, deleteDocument } =
+  const { documents, importDocument, deleteDocument } =
     useDocuments(id);
   const [activeCategory, setActiveCategory] = useState<DocumentCategory | null>(
     null,
@@ -109,21 +108,6 @@ export default function DocumentVaultScreen() {
                 />
               ))}
             </View>
-
-            {!isLoading && visibleDocuments.length === 0 && (
-              <EmptyState
-                icon={{ ios: "lock.doc", android: "folder", web: "folder" }}
-                tint="#B259D9"
-                title={
-                  activeCategory
-                    ? "Nada nesta categoria"
-                    : "Seu cofre está vazio"
-                }
-                subtitle="Importe passagens, reservas, seguro e outros arquivos. Eles ficam guardados no aparelho."
-                actionLabel="Adicionar arquivo"
-                onAction={() => importDocument(activeCategory ?? "outro")}
-              />
-            )}
 
             {visibleDocuments.map((document, index) => (
               <Animated.View
