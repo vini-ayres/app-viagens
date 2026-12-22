@@ -38,3 +38,8 @@ export function deleteDocumentsByTrip(tripId: string): Promise<void> {
     return [documents.filter((document) => document.tripId !== tripId), undefined];
   });
 }
+
+export async function getDocument(documentId: string): Promise<TripDocument | undefined> {
+  const documents = await readCollection<TripDocument>(COLLECTION_KEY);
+  return documents.find((document) => document.id === documentId);
+}

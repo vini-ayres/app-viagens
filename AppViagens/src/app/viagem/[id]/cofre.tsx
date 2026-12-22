@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -31,7 +32,7 @@ import { formatDateBR } from '@/utils/dates';
 
 export default function DocumentVaultScreen() {
   const id = useTripId();
-  const { documents, isLoading, importDocument, openDocument, deleteDocument } = useDocuments(id);
+  const { documents, isLoading, importDocument, deleteDocument } = useDocuments(id);
   const [activeCategory, setActiveCategory] = useState<DocumentCategory | null>(null);
   const theme = useTheme();
 
@@ -108,7 +109,7 @@ export default function DocumentVaultScreen() {
                 entering={FadeInDown.delay(index * 50).duration(300)}
                 exiting={FadeOut.duration(200)}
                 layout={LinearTransition}>
-                <Pressable onPress={() => openDocument(document)}>
+                <Pressable onPress={() => router.push({ pathname: '/visualizar-documento', params: { docId: document.id } })}>
                   {({ pressed }) => (
                     <Surface style={[styles.card, pressed && styles.cardPressed]}>
                       <View style={styles.cardInfo}>
