@@ -119,7 +119,7 @@ export default function TripsListScreen() {
         </ScrollView>
 
         {hasTrips && (
-          <BottomActionBar aboveTabBar={false} extraBottom={14}>
+          <BottomActionBar aboveTabBar={false} extraBottom={18}>
             <PrimaryButton
               label="Nova Viagem"
               icon={ADD_ICON}
@@ -150,7 +150,13 @@ function StatTile({
         <SymbolView name={icon} size={16} tintColor={tint} />
       </View>
       <ThemedText type="smallBold">{value}</ThemedText>
-      <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+      <ThemedText
+        type="small"
+        themeColor="textSecondary"
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.7}
+        style={{ fontSize: 12 }}>
         {label}
       </ThemedText>
     </Surface>
