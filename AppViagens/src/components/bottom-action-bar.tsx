@@ -53,7 +53,7 @@ export function BottomActionBar({
       pointerEvents="box-none"
       style={[
         styles.bar,
-        { paddingBottom: reserved + Layout.actionGap },
+        { paddingBottom: Math.max(0, reserved - Layout.actionTrim) + Layout.actionGap },
         overlap && { marginTop: -Layout.actionOverlap },
       ]}>
       {children}

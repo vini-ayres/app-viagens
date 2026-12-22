@@ -6,4 +6,6 @@ export const Layout = {
   cardGap: Spacing.three,
   actionGap: Spacing.half,
   actionOverlap: 64,
+  /** Pulled off the measured tab-bar clearance: the bar's visible top sits lower than its frame. */
+  actionTrim: 20,
 } as const;
