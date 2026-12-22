@@ -119,7 +119,7 @@ export default function TripsListScreen() {
         </ScrollView>
 
         {hasTrips && (
-          <BottomActionBar aboveTabBar={false}>
+          <BottomActionBar aboveTabBar={false} extraBottom={14}>
             <PrimaryButton
               label="Nova Viagem"
               icon={ADD_ICON}

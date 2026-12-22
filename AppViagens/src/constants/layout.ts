@@ -7,5 +7,5 @@ export const Layout = {
   actionGap: Spacing.half,
   actionOverlap: 64,
   /** Pulled off the measured tab-bar clearance: the bar's visible top sits lower than its frame. */
-  actionTrim: 20,
+  actionTrim: 24,
 } as const;
