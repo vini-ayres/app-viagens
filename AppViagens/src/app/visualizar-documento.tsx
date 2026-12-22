@@ -26,6 +26,7 @@ function isImage(document: TripDocument): boolean {
 export default function VisualizarDocumentoScreen() {
   const { docId } = useLocalSearchParams<{ docId: string }>();
   const [document, setDocument] = useState<TripDocument | null | undefined>(undefined);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const theme = useTheme();
 
   useEffect(() => {
@@ -89,17 +90,38 @@ export default function VisualizarDocumentoScreen() {
             <ThemedText themeColor="textSecondary">Documento não encontrado.</ThemedText>
           )}
           {document && isImage(document) && (
-            <Image source={{ uri: document.localUri }} style={styles.fill} contentFit="contain" />
+            <Image
+              source={{ uri: document.localUri }}
+              style={styles.fill}
+              contentFit="contain"
+              onError={(event) => setLoadError(event.error)}
+            />
           )}
           {document && !isImage(document) && (
-            <WebView
-              source={{ uri: document.localUri }}
-              originWhitelist={['*']}
-              allowFileAccess
-              allowingReadAccessToURL={document.localUri}
-              startInLoadingState
-              style={[styles.fill, { backgroundColor: theme.background }]}
-            />
+            <View style={styles.webViewBox}>
+              <WebView
+                source={{ uri: document.localUri }}
+                originWhitelist={['*']}
+                allowFileAccess
+                allowFileAccessFromFileURLs
+                allowUniversalAccessFromFileURLs
+                allowingReadAccessToURL={document.localUri.slice(0, document.localUri.lastIndexOf('/') + 1)}
+                startInLoadingState
+                renderLoading={() => (
+                  <ActivityIndicator color={Brand.primary} style={StyleSheet.absoluteFill} />
+                )}
+                onError={(event) => setLoadError(event.nativeEvent.description)}
+                onHttpError={(event) => setLoadError(`HTTP ${event.nativeEvent.statusCode}`)}
+                style={styles.webView}
+              />
+            </View>
+          )}
+          {loadError && (
+            <View style={styles.errorBox}>
+              <ThemedText type="small" themeColor="textSecondary">
+                Não foi possível exibir aqui ({loadError}). Use o botão de compartilhar para abrir em outro app.
+              </ThemedText>
+            </View>
           )}
         </View>
       </SafeAreaView>
@@ -129,4 +151,7 @@ const styles = StyleSheet.create({
   },
   body: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   fill: { flex: 1, alignSelf: 'stretch' },
+  webViewBox: { flex: 1, alignSelf: 'stretch', backgroundColor: '#ffffff' },
+  webView: { flex: 1, backgroundColor: '#ffffff' },
+  errorBox: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: Layout.screenPadding },
 });
