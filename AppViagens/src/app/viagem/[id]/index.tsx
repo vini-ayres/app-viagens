@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Badge } from '@/components/badge';
 import { FocusFade } from '@/components/focus-fade';
+import { HomeButton } from '@/components/home-button';
 import { PrimaryButton } from '@/components/primary-button';
 import { ProgressBar } from '@/components/progress-bar';
 import { Surface } from '@/components/surface';
@@ -124,13 +125,16 @@ export default function TripSummaryScreen() {
                   tintColor={theme.text}
                 />
               </Pressable>
-              <Pressable onPress={handleDelete} hitSlop={12}>
+              <View style={styles.topActions}>
+                <Pressable onPress={handleDelete} hitSlop={12}>
                 <SymbolView
                   name={{ ios: 'trash', android: 'delete', web: 'delete' }}
                   size={20}
                   tintColor={theme.textSecondary}
                 />
               </Pressable>
+                <HomeButton />
+              </View>
             </View>
 
             <View style={styles.titleBlock}>
@@ -236,6 +240,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+  },
+  topActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
   },
   titleBlock: {
     gap: Spacing.one,

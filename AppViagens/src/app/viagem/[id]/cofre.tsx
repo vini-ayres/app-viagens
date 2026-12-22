@@ -9,6 +9,7 @@ import { CategoryIconTile } from '@/components/category-icon-tile';
 import { CategoryPills } from '@/components/category-pills';
 import { EmptyState } from '@/components/empty-state';
 import { FocusFade } from '@/components/focus-fade';
+import { HomeButton } from '@/components/home-button';
 import { ADD_ICON, PrimaryButton } from '@/components/primary-button';
 import { ScreenHeader } from '@/components/screen-header';
 import { Surface } from '@/components/surface';
@@ -63,6 +64,7 @@ export default function DocumentVaultScreen() {
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
         <FocusFade>
           <ScreenHeader
+            right={<HomeButton />}
             title="Documentos"
             subtitle={
               documents.length > 0

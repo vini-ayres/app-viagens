@@ -14,6 +14,7 @@ import { BottomActionBar } from '@/components/bottom-action-bar';
 import { CategoryPills } from '@/components/category-pills';
 import { EmptyState } from '@/components/empty-state';
 import { FocusFade } from '@/components/focus-fade';
+import { HomeButton } from '@/components/home-button';
 import { ADD_ICON, PrimaryButton } from '@/components/primary-button';
 import { ProgressBar } from '@/components/progress-bar';
 import { ScreenHeader } from '@/components/screen-header';
@@ -82,6 +83,7 @@ export default function ChecklistScreen() {
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
         <FocusFade>
           <ScreenHeader
+            right={<HomeButton />}
             title="Checklist"
             subtitle={
               tabItems.length > 0

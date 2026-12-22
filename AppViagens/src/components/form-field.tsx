@@ -3,6 +3,7 @@ import { StyleSheet, TextInput, type TextInputProps } from 'react-native';
 import { ThemedText } from './themed-text';
 import { ThemedView } from './themed-view';
 
+import { Radius } from '@/constants/style';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -33,12 +34,12 @@ export function FormField({ label, style, ...rest }: FormFieldProps) {
 
 const styles = StyleSheet.create({
   container: {
-    gap: Spacing.half,
+    gap: Spacing.two,
   },
   input: {
-    borderRadius: Spacing.two,
+    borderRadius: Radius.small,
     paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
+    paddingVertical: Spacing.three,
     fontSize: 16,
   },
 });

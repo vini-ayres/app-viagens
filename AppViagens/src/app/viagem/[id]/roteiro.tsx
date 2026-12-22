@@ -13,6 +13,7 @@ import { BottomActionBar } from '@/components/bottom-action-bar';
 import { DayPillSelector } from '@/components/day-pill-selector';
 import { EmptyState } from '@/components/empty-state';
 import { FocusFade } from '@/components/focus-fade';
+import { HomeButton } from '@/components/home-button';
 import { ADD_ICON, PrimaryButton } from '@/components/primary-button';
 import { ScreenHeader } from '@/components/screen-header';
 import { Surface } from '@/components/surface';
@@ -56,6 +57,7 @@ export default function ItineraryScreen() {
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
         <FocusFade>
           <ScreenHeader
+            right={<HomeButton />}
             title="Roteiro Diário"
             subtitle={`${items.length} ${items.length === 1 ? 'etapa planejada' : 'etapas planejadas'}`}
           />

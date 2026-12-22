@@ -14,7 +14,7 @@ export default function RootLayout() {
       <Stack>
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="minhas-viagens" options={{ headerShown: false }} />
-        <Stack.Screen name="nova-viagem" options={{ presentation: 'modal', title: 'Nova Viagem' }} />
+        <Stack.Screen name="nova-viagem" options={{ presentation: 'modal', headerShown: false, animation: 'slide_from_bottom' }} />
         <Stack.Screen name="viagem/[id]" options={{ headerShown: false }} />
       </Stack>
     </ThemeProvider>
