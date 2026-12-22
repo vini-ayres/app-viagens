@@ -16,6 +16,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useTrip } from '@/hooks/use-trip';
 import type { Trip } from '@/models';
 import { createTrip, updateTrip } from '@/storage';
+import { fetchDestinationCover } from '@/utils/destination-cover';
 import { formatDateBR, parseDateInput } from '@/utils/dates';
 
 export default function NovaViagemScreen() {
@@ -75,10 +76,15 @@ function TripForm({ editingTripId, trip }: { editingTripId?: string; trip?: Trip
 
     setIsSaving(true);
     try {
+      // Smart cover: only look it up when the destination is new or changed.
+      const destinationChanged = !trip || trip.destination !== input.destination;
+      const coverImageUri = destinationChanged
+        ? ((await fetchDestinationCover(input.destination)) ?? undefined)
+        : trip?.coverImageUri;
       if (editingTripId) {
-        await updateTrip(editingTripId, input);
+        await updateTrip(editingTripId, { ...input, coverImageUri });
       } else {
-        await createTrip(input);
+        await createTrip({ ...input, coverImageUri });
       }
       router.back();
     } catch {
