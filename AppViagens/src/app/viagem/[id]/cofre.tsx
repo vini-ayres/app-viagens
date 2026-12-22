@@ -88,7 +88,7 @@ export default function DocumentVaultScreen() {
           />
 
           <ScrollView
-            contentContainerStyle={styles.content}
+            contentContainerStyle={[styles.content, styles.overlapPad]}
             showsVerticalScrollIndicator={false}
           >
             <View style={styles.grid}>
@@ -175,7 +175,7 @@ export default function DocumentVaultScreen() {
             ))}
           </ScrollView>
 
-          <BottomActionBar>
+          <BottomActionBar overlap>
             <PrimaryButton
               label="Adicionar Arquivo"
               icon={ADD_ICON}
@@ -202,6 +202,9 @@ const styles = StyleSheet.create({
   },
   safeArea: {
     flex: 1,
+  },
+  overlapPad: {
+    paddingBottom: Layout.sectionGap + Layout.actionOverlap,
   },
   content: {
     padding: Layout.screenPadding,

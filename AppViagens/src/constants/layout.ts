@@ -4,5 +4,6 @@ export const Layout = {
   screenPadding: Spacing.four,
   sectionGap: Spacing.four,
   cardGap: Spacing.three,
-  actionGap: Spacing.two,
+  actionGap: Spacing.three,
+  actionOverlap: 64,
 } as const;

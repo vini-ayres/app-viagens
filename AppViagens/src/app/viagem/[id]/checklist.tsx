@@ -124,7 +124,7 @@ export default function ChecklistScreen() {
             </View>
 
             <ScrollView
-              contentContainerStyle={styles.list}
+              contentContainerStyle={[styles.list, !isAdding && styles.overlapPad]}
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
             >
@@ -180,7 +180,7 @@ export default function ChecklistScreen() {
               )}
             </ScrollView>
 
-            <BottomActionBar>
+            <BottomActionBar overlap={!isAdding}>
               {isAdding && (
                 <Animated.View
                   entering={FadeInDown.duration(250)}
@@ -299,6 +299,9 @@ const styles = StyleSheet.create({
   segmentWrapper: {
     paddingHorizontal: Layout.screenPadding,
     paddingVertical: Layout.cardGap,
+  },
+  overlapPad: {
+    paddingBottom: Layout.sectionGap + Layout.actionOverlap,
   },
   list: {
     paddingHorizontal: Layout.screenPadding,

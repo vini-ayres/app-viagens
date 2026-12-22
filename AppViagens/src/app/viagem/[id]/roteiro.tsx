@@ -103,7 +103,7 @@ export default function ItineraryScreen() {
             onContentSizeChange={() => {
               if (isAdding) scrollRef.current?.scrollToEnd({ animated: true });
             }}
-              contentContainerStyle={styles.list}
+              contentContainerStyle={[styles.list, !isAdding && styles.overlapPad]}
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
             >
@@ -179,7 +179,7 @@ export default function ItineraryScreen() {
             </ScrollView>
 
             {!isAdding && (
-              <BottomActionBar>
+              <BottomActionBar overlap>
                 <PrimaryButton
                   label="Adicionar Etapa"
                   icon={ADD_ICON}
@@ -274,6 +274,9 @@ const styles = StyleSheet.create({
   selectorWrapper: {
     paddingHorizontal: Layout.screenPadding,
     paddingVertical: Spacing.two,
+  },
+  overlapPad: {
+    paddingBottom: Layout.sectionGap + Layout.actionOverlap,
   },
   list: {
     padding: Layout.screenPadding,
