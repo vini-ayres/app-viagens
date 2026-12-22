@@ -2,6 +2,7 @@ import type { PropsWithChildren } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Layout } from '@/constants/layout';
+import { Spacing } from '@/constants/theme';
 import { useTabBarClearance } from '@/hooks/use-tab-bar-clearance';
 
 type BottomActionBarProps = PropsWithChildren<{
@@ -31,7 +32,7 @@ export function BottomActionBar({ children, aboveTabBar = true }: BottomActionBa
 const styles = StyleSheet.create({
   bar: {
     paddingHorizontal: Layout.screenPadding,
-    paddingTop: Layout.actionGap,
+    paddingTop: Spacing.two,
     gap: Layout.cardGap,
   },
 });
