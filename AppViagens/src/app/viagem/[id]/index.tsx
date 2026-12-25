@@ -6,6 +6,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BottomActionBar } from '@/components/bottom-action-bar';
 import { CoverBackdrop, coverTextColors } from '@/components/cover-backdrop';
 import { FocusFade } from '@/components/focus-fade';
 import { HomeButton, PHOTO_BUTTON_BACKGROUND } from '@/components/home-button';
@@ -21,7 +22,6 @@ import { Fonts, Spacing } from '@/constants/theme';
 import { useChecklist } from '@/hooks/use-checklist';
 import { useDocuments } from '@/hooks/use-documents';
 import { useItinerary } from '@/hooks/use-itinerary';
-import { useTabBarClearance } from '@/hooks/use-tab-bar-clearance';
 import { useTheme } from '@/hooks/use-theme';
 import { useTrip } from '@/hooks/use-trip';
 import { useTripId } from '@/hooks/use-trip-id';
@@ -37,7 +37,6 @@ export default function TripSummaryScreen() {
   const { documents } = useDocuments(id);
   const { items: itineraryItems } = useItinerary(id);
   const theme = useTheme();
-  const clearance = useTabBarClearance();
   const insets = useSafeAreaInsets();
   const coverUri = trip ? getTripCoverUri(trip) : undefined;
   const hasPhoto = Boolean(coverUri);
@@ -137,7 +136,7 @@ export default function TripSummaryScreen() {
       <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
         <FocusFade>
           <ScrollView
-            contentContainerStyle={{ paddingBottom: clearance + Layout.sectionGap }}
+            contentContainerStyle={{ paddingBottom: Layout.sectionGap + Layout.actionOverlap }}
             showsVerticalScrollIndicator={false}>
             <View
               style={[
@@ -232,15 +231,17 @@ export default function TripSummaryScreen() {
                 </Surface>
               </Animated.View>
             )}
+            </View>
+          </ScrollView>
 
+          <BottomActionBar overlap>
             <PrimaryButton
-              label="Editar viagem"
-              variant="secondary"
+              label="Editar Viagem"
+              icon={EDIT_ICON}
               fullWidth
               onPress={() => router.push({ pathname: '/nova-viagem', params: { id: trip.id } })}
             />
-            </View>
-          </ScrollView>
+          </BottomActionBar>
         </FocusFade>
       </SafeAreaView>
     </ThemedView>
@@ -277,6 +278,7 @@ function StatCard({
 }
 
 const BANNER_HEIGHT = 300;
+const EDIT_ICON: SymbolName = { ios: 'pencil', android: 'edit', web: 'edit' };
 
 const styles = StyleSheet.create({
   container: {
