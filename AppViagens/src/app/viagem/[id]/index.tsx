@@ -1,15 +1,17 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { setStatusBarStyle } from 'expo-status-bar';
 import { SymbolView } from 'expo-symbols';
-import type { ReactNode } from 'react';
+import { useCallback, type ReactNode } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Badge } from '@/components/badge';
+import { CoverBackdrop, coverTextColors } from '@/components/cover-backdrop';
 import { FocusFade } from '@/components/focus-fade';
-import { HomeButton } from '@/components/home-button';
+import { HomeButton, PHOTO_BUTTON_BACKGROUND } from '@/components/home-button';
 import { PrimaryButton } from '@/components/primary-button';
 import { ProgressBar } from '@/components/progress-bar';
+import { StatusPill } from '@/components/status-pill';
 import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -24,6 +26,8 @@ import { useTheme } from '@/hooks/use-theme';
 import { useTrip } from '@/hooks/use-trip';
 import { useTripId } from '@/hooks/use-trip-id';
 import { countNights, daysUntil, formatDateBR } from '@/utils/dates';
+import { getTripCoverUri } from '@/utils/images';
+import { getTripStatus } from '@/utils/trip-status';
 import type { SymbolName } from '@/utils/symbol';
 
 export default function TripSummaryScreen() {
@@ -34,6 +38,18 @@ export default function TripSummaryScreen() {
   const { items: itineraryItems } = useItinerary(id);
   const theme = useTheme();
   const clearance = useTabBarClearance();
+  const insets = useSafeAreaInsets();
+  const coverUri = trip ? getTripCoverUri(trip) : undefined;
+  const hasPhoto = Boolean(coverUri);
+
+  // Light status bar icons over the photo; restored when leaving this tab.
+  useFocusEffect(
+    useCallback(() => {
+      if (!hasPhoto) return undefined;
+      setStatusBarStyle('light');
+      return () => setStatusBarStyle('auto');
+    }, [hasPhoto])
+  );
 
   if (isLoading || !trip) {
     return (
@@ -56,12 +72,18 @@ export default function TripSummaryScreen() {
     .filter((item) => item.date >= todayIso)
     .sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? ''))[0];
 
-  const status =
+  const statusLabel =
     remainingDays > 0
-      ? { label: `Faltam ${remainingDays} dias`, variant: 'info' as const }
+      ? `Faltam ${remainingDays} dias`
       : trip.endDate >= todayIso
-        ? { label: 'Em andamento', variant: 'success' as const }
-        : { label: 'Viagem concluída', variant: 'neutral' as const };
+        ? 'Em andamento'
+        : 'Viagem concluída';
+  const statusColor = getTripStatus(trip).color;
+  const colors = coverTextColors(hasPhoto, theme);
+  const roundButton = [
+    styles.roundButton,
+    { backgroundColor: hasPhoto ? PHOTO_BUTTON_BACKGROUND : theme.backgroundSelected },
+  ];
 
   function handleDelete() {
     Alert.alert('Excluir viagem', `Excluir "${trip!.title}" e todos os seus dados?`, [
@@ -112,48 +134,79 @@ export default function TripSummaryScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+      <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
         <FocusFade>
           <ScrollView
-            contentContainerStyle={[styles.content, { paddingBottom: clearance + Layout.sectionGap }]}
+            contentContainerStyle={{ paddingBottom: clearance + Layout.sectionGap }}
             showsVerticalScrollIndicator={false}>
-            <View style={styles.topRow}>
-              <Pressable onPress={() => router.back()} hitSlop={12}>
-                <SymbolView
-                  name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }}
-                  size={22}
-                  tintColor={theme.text}
-                />
-              </Pressable>
-              <View style={styles.topActions}>
-                <Pressable onPress={handleDelete} hitSlop={12}>
-                <SymbolView
-                  name={{ ios: 'trash', android: 'delete', web: 'delete' }}
-                  size={20}
-                  tintColor={theme.textSecondary}
-                />
-              </Pressable>
-                <HomeButton />
-              </View>
-            </View>
+            <View
+              style={[
+                styles.banner,
+                { height: BANNER_HEIGHT + insets.top, backgroundColor: theme.backgroundElement },
+              ]}>
+              <CoverBackdrop uri={coverUri} fallbackIconSize={120} />
 
-            <View style={styles.titleBlock}>
-              <Badge label={status.label} variant={status.variant} />
-              <ThemedText type="subtitle" style={{ fontFamily: Fonts.rounded }}>
-                {trip.destination}
-              </ThemedText>
-              <View style={styles.dateRow}>
-                <SymbolView
-                  name={{ ios: 'calendar', android: 'event', web: 'event' }}
-                  size={14}
-                  tintColor={theme.textSecondary}
-                />
-                <ThemedText type="small" themeColor="textSecondary">
-                  {formatDateBR(trip.startDate)} — {formatDateBR(trip.endDate)}
+              <View style={[styles.topRow, { paddingTop: insets.top + Spacing.two }]}>
+                <Pressable
+                  accessibilityLabel="Voltar"
+                  onPress={() => router.back()}
+                  hitSlop={8}
+                  style={roundButton}>
+                  <SymbolView
+                    name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }}
+                    size={18}
+                    weight="semibold"
+                    tintColor={colors.primary}
+                  />
+                </Pressable>
+                <View style={styles.topActions}>
+                  <Pressable
+                    accessibilityLabel="Excluir viagem"
+                    onPress={handleDelete}
+                    hitSlop={8}
+                    style={roundButton}>
+                    <SymbolView
+                      name={{ ios: 'trash', android: 'delete', web: 'delete' }}
+                      size={17}
+                      tintColor={colors.primary}
+                    />
+                  </Pressable>
+                  <HomeButton onPhoto={hasPhoto} />
+                </View>
+              </View>
+
+              <View style={styles.bannerText}>
+                <StatusPill label={statusLabel} color={statusColor} onPhoto={hasPhoto} />
+                <ThemedText
+                  type="subtitle"
+                  numberOfLines={2}
+                  style={[styles.bannerTitle, { color: colors.primary }]}>
+                  {trip.title}
                 </ThemedText>
+                <View style={styles.dateRow}>
+                  <SymbolView
+                    name={{ ios: 'mappin.and.ellipse', android: 'place', web: 'place' }}
+                    size={14}
+                    tintColor={colors.secondary}
+                  />
+                  <ThemedText type="small" numberOfLines={1} style={{ color: colors.secondary }}>
+                    {trip.destination}
+                  </ThemedText>
+                </View>
+                <View style={styles.dateRow}>
+                  <SymbolView
+                    name={{ ios: 'calendar', android: 'event', web: 'event' }}
+                    size={14}
+                    tintColor={colors.secondary}
+                  />
+                  <ThemedText type="small" style={{ color: colors.secondary }}>
+                    {formatDateBR(trip.startDate)} — {formatDateBR(trip.endDate)}
+                  </ThemedText>
+                </View>
               </View>
             </View>
 
+            <View style={styles.content}>
             <View style={styles.statsGrid}>
               {stats.map((stat, index) => (
                 <Animated.View
@@ -186,6 +239,7 @@ export default function TripSummaryScreen() {
               fullWidth
               onPress={() => router.push({ pathname: '/nova-viagem', params: { id: trip.id } })}
             />
+            </View>
           </ScrollView>
         </FocusFade>
       </SafeAreaView>
@@ -222,6 +276,8 @@ function StatCard({
   );
 }
 
+const BANNER_HEIGHT = 300;
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -236,19 +292,38 @@ const styles = StyleSheet.create({
     padding: Layout.screenPadding,
     gap: Layout.sectionGap,
   },
+  banner: {
+    overflow: 'hidden',
+    justifyContent: 'space-between',
+  },
   topRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    paddingHorizontal: Layout.screenPadding,
+  },
+  roundButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bannerText: {
+    paddingHorizontal: Layout.screenPadding,
+    paddingBottom: Layout.sectionGap,
+    gap: Spacing.one,
+  },
+  bannerTitle: {
+    fontFamily: Fonts.rounded,
+    fontSize: 30,
+    lineHeight: 36,
+    marginTop: Spacing.one,
   },
   topActions: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.three,
-  },
-  titleBlock: {
-    gap: Spacing.one,
-    alignItems: 'flex-start',
   },
   dateRow: {
     flexDirection: 'row',
