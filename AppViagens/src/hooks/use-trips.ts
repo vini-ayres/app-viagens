@@ -1,5 +1,5 @@
 import type { Trip } from '@/models';
-import { Collections, listTrips, seedIfEmpty } from '@/storage';
+import { backfillTripCoversOnce, Collections, listTrips, seedIfEmpty } from '@/storage';
 
 import { useLiveQuery } from './use-live-query';
 
@@ -8,6 +8,8 @@ const EMPTY: Trip[] = [];
 
 async function fetchTrips(): Promise<Trip[]> {
   await seedIfEmpty();
+  // Fire and forget: covers arrive later through the live-query updates.
+  void backfillTripCoversOnce();
   return listTrips();
 }
 

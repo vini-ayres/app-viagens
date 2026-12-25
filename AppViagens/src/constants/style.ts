@@ -17,10 +17,15 @@ export const Shadow = {
 
 export const Brand = {
   primary: '#208AEF',
+  /** Lighter blue-green end of the primary button gradient. */
+  primaryAccent: '#2BC0D9',
   onPrimary: '#ffffff',
   success: '#1F9254',
   danger: '#D64545',
 } as const;
+
+/** Diagonal gradient used by primary (blue) buttons. */
+export const PRIMARY_GRADIENT = `linear-gradient(135deg, ${Brand.primary} 0%, ${Brand.primaryAccent} 100%)`;
 
 export const BadgeColor = {
   success: Brand.success,

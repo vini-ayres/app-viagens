@@ -6,3 +6,4 @@ export * from "./fileStorage";
 export * from "./seed";
 export { Collections } from "./asyncStorageClient";
 export { subscribeToCollection } from "./changeEmitter";
+export { backfillTripCoversOnce } from "./coverBackfill";

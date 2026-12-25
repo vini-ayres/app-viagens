@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-n
 
 import { ThemedText } from './themed-text';
 
-import { Brand, Radius, Shadow } from '@/constants/style';
+import { Brand, PRIMARY_GRADIENT, Radius, Shadow } from '@/constants/style';
 import { Spacing } from '@/constants/theme';
 import type { SymbolName } from '@/utils/symbol';
 
@@ -43,6 +43,7 @@ export function PrimaryButton({
       style={({ pressed }) => [
         styles.button,
         { backgroundColor: VARIANT_BACKGROUND[variant] },
+        variant === 'primary' && styles.gradient,
         variant === 'primary' && styles.shadow,
         isSecondary && styles.secondaryBorder,
         fullWidth && styles.fullWidth,
@@ -81,6 +82,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
+  },
+  gradient: {
+    experimental_backgroundImage: PRIMARY_GRADIENT,
   },
   shadow: {
     ...Shadow.card,
