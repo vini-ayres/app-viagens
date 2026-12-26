@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
-import { useMemo } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { SymbolView } from 'expo-symbols';
+import { useMemo, useState } from 'react';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -9,21 +10,38 @@ import { EmptyState } from '@/components/empty-state';
 import { ADD_ICON, PrimaryButton } from '@/components/primary-button';
 import { ProgressBar } from '@/components/progress-bar';
 import { ScreenHeader } from '@/components/screen-header';
+import { SearchField } from '@/components/search-field';
+import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import { TripCoverCard } from '@/components/trip-cover-card';
 import { ThemedView } from '@/components/themed-view';
 import { Layout } from '@/constants/layout';
 import { Brand } from '@/constants/style';
+import { useTheme } from '@/hooks/use-theme';
 import { Spacing } from '@/constants/theme';
 import { type ChecklistProgress, useChecklistProgress } from '@/hooks/use-checklist-progress';
 import { useTrips } from '@/hooks/use-trips';
 import type { Trip } from '@/models';
 import { daysUntil, formatDateBR } from '@/utils/dates';
 
+/** Lowercase, accent-free text for forgiving matching ("sao paulo" finds "São Paulo"). */
+function normalizeText(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
 export default function TripsListScreen() {
   const { trips, isLoading } = useTrips();
   const progressByTrip = useChecklistProgress();
+  const theme = useTheme();
+  const [query, setQuery] = useState('');
+  const { width: windowWidth } = useWindowDimensions();
+  const gridCardWidth = Math.floor((windowWidth - Layout.screenPadding * 2 - Layout.cardGap) / 2);
 
+  const trimmedQuery = query.trim();
   const { featuredTrip, otherTrips, upcomingCount } = useMemo(() => {
     const todayIso = new Date().toISOString().slice(0, 10);
     const upcoming = trips
@@ -32,13 +50,19 @@ export default function TripsListScreen() {
     const past = trips
       .filter((trip) => trip.endDate < todayIso)
       .sort((a, b) => b.startDate.localeCompare(a.startDate));
-    const ordered = [...upcoming, ...past];
+    const needle = normalizeText(trimmedQuery);
+    const ordered = [...upcoming, ...past].filter(
+      (trip) =>
+        !needle ||
+        normalizeText(trip.title).includes(needle) ||
+        normalizeText(trip.destination).includes(needle)
+    );
     return {
       featuredTrip: ordered[0] as Trip | undefined,
       otherTrips: ordered.slice(1),
       upcomingCount: upcoming.length,
     };
-  }, [trips]);
+  }, [trips, trimmedQuery]);
 
   const hasTrips = trips.length > 0;
 
@@ -50,7 +74,17 @@ export default function TripsListScreen() {
           subtitle={hasTrips ? `${trips.length} ${trips.length === 1 ? 'viagem' : 'viagens'} no seu mapa` : undefined}
         />
 
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {hasTrips && (
+          <View style={styles.search}>
+            <SearchField value={query} onChangeText={setQuery} placeholder="Buscar por título ou destino" />
+          </View>
+        )}
+
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          showsVerticalScrollIndicator={false}>
           {!isLoading && !hasTrips && (
             <EmptyState
               icon={{ ios: 'airplane', android: 'flight', web: 'flight' }}
@@ -59,6 +93,19 @@ export default function TripsListScreen() {
               actionLabel="Nova viagem"
               onAction={() => router.push('/nova-viagem')}
             />
+          )}
+
+          {hasTrips && !featuredTrip && (
+            <Surface style={styles.noResults}>
+              <SymbolView
+                name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }}
+                size={28}
+                tintColor={theme.textSecondary}
+              />
+              <ThemedText themeColor="textSecondary" style={styles.noResultsText}>
+                {`Nenhuma viagem encontrada para '${trimmedQuery}'`}
+              </ThemedText>
+            </Surface>
           )}
 
           {featuredTrip && (
@@ -74,20 +121,18 @@ export default function TripsListScreen() {
           {otherTrips.length > 0 && (
             <View style={styles.otherSection}>
               <ThemedText type="smallBold">Outras viagens</ThemedText>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.otherRow}>
+              <View style={styles.grid}>
                 {otherTrips.map((trip, index) => (
                   <Animated.View key={trip.id} entering={FadeInDown.delay(160 + index * 70).duration(400)}>
                     <TripCoverCard
                       trip={trip}
-                      size="compact"
+                      size="grid"
+                      width={gridCardWidth}
                       caption={`${formatDateBR(trip.startDate).slice(0, 5)} — ${formatDateBR(trip.endDate).slice(0, 5)}`}
                     />
                   </Animated.View>
                 ))}
-              </ScrollView>
+              </View>
             </View>
           )}
         </ScrollView>
@@ -169,9 +214,22 @@ const styles = StyleSheet.create({
   otherSection: {
     gap: Spacing.three,
   },
-  otherRow: {
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: Layout.cardGap,
-    paddingVertical: Spacing.one,
+  },
+  search: {
+    paddingHorizontal: Layout.screenPadding,
+    paddingVertical: Spacing.two,
+  },
+  noResults: {
+    alignItems: 'center',
+    gap: Spacing.three,
+    paddingVertical: Layout.sectionGap,
+  },
+  noResultsText: {
+    textAlign: 'center',
   },
   progressLabel: {
     color: 'rgba(255,255,255,0.85)',

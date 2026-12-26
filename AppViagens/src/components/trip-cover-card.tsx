@@ -16,7 +16,9 @@ import { getTripStatus } from '@/utils/trip-status';
 
 type TripCoverCardProps = {
   trip: Trip;
-  size?: 'featured' | 'compact';
+  size?: 'featured' | 'grid';
+  /** Card width (grid size); height follows the featured card's proportion. */
+  width?: number;
   /** Extra line under the destination (dates, countdown...). */
   caption?: string;
   /** Extra content at the bottom of the card, e.g. a progress bar. */
@@ -30,7 +32,7 @@ const PIN_ICON = { ios: 'mappin.and.ellipse', android: 'place', web: 'place' } a
  * corner and title + destination over a dark gradient. Without a cover photo
  * it falls back to a plain dark card with the same layout.
  */
-export function TripCoverCard({ trip, size = 'featured', caption, footer }: TripCoverCardProps) {
+export function TripCoverCard({ trip, size = 'featured', width, caption, footer }: TripCoverCardProps) {
   const theme = useTheme();
   const coverUri = getTripCoverUri(trip);
   const status = getTripStatus(trip);
@@ -44,11 +46,12 @@ export function TripCoverCard({ trip, size = 'featured', caption, footer }: Trip
         {({ pressed }) => (
           <View
             style={[
-              isFeatured ? styles.featured : styles.compact,
+              isFeatured ? styles.featured : styles.grid,
+              !isFeatured && width ? { width, height: Math.round(width * 1.3) } : undefined,
               { backgroundColor: theme.backgroundElement },
               pressed && styles.pressed,
             ]}>
-            <CoverBackdrop uri={coverUri} fallbackIconSize={isFeatured ? 96 : 56} />
+            <CoverBackdrop uri={coverUri} fallbackIconSize={isFeatured ? 96 : 64} />
 
             <StatusPill
               label={status.label}
@@ -60,12 +63,12 @@ export function TripCoverCard({ trip, size = 'featured', caption, footer }: Trip
             <View style={[styles.content, isFeatured ? styles.contentFeatured : styles.contentCompact]}>
               <ThemedText
                 type={isFeatured ? 'subtitle' : 'smallBold'}
-                numberOfLines={isFeatured ? 2 : 1}
+                numberOfLines={2}
                 style={[{ color: textColor }, isFeatured && styles.featuredTitle]}>
                 {trip.title}
               </ThemedText>
               <View style={styles.destinationRow}>
-                <SymbolView name={PIN_ICON} size={isFeatured ? 14 : 12} tintColor={secondaryColor} />
+                <SymbolView name={PIN_ICON} size={14} tintColor={secondaryColor} />
                 <ThemedText type="small" numberOfLines={1} style={[styles.shrink, { color: secondaryColor }]}>
                   {trip.destination}
                 </ThemedText>
@@ -91,9 +94,9 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     ...Shadow.card,
   },
-  compact: {
-    width: 180,
-    height: 150,
+  grid: {
+    width: 160,
+    height: 208,
     borderRadius: Radius.medium,
     overflow: 'hidden',
     ...Shadow.card,
@@ -122,8 +125,8 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
   },
   contentCompact: {
-    padding: Spacing.two + 2,
-    gap: 2,
+    padding: Spacing.three - 2,
+    gap: Spacing.one,
   },
   featuredTitle: {
     fontSize: 24,
