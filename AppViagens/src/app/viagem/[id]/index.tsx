@@ -208,33 +208,7 @@ export default function TripSummaryScreen() {
             </View>
 
             <View style={styles.content}>
-            <View style={styles.statsGrid}>
-              {stats.map((stat, index) => (
-                <Animated.View
-                  key={stat.label}
-                  entering={FadeInDown.delay(index * 70).duration(350)}
-                  style={styles.statWrapper}>
-                  <StatCard {...stat}>
-                    {stat.progress !== undefined && (
-                      <ProgressBar progress={stat.progress} tint={stat.tint} />
-                    )}
-                  </StatCard>
-                </Animated.View>
-              ))}
-            </View>
-
-            {trip.notes && (
-              <Animated.View entering={FadeInDown.delay(300).duration(350)}>
-                <Surface style={styles.notes}>
-                  <ThemedText type="small" themeColor="textSecondary">
-                    Notas
-                  </ThemedText>
-                  <ThemedText>{trip.notes}</ThemedText>
-                </Surface>
-              </Animated.View>
-            )}
-
-            <Animated.View entering={FadeInDown.delay(380).duration(350)} style={styles.lodgingSection}>
+            <Animated.View entering={FadeInDown.delay(100).duration(350)} style={styles.lodgingSection}>
               <View style={styles.lodgingHeader}>
                 <ThemedText type="smallBold">Sugestões de Hospedagem</ThemedText>
                 <ThemedText type="small" themeColor="textSecondary">
@@ -251,6 +225,32 @@ export default function TripSummaryScreen() {
                 ))}
               </ScrollView>
             </Animated.View>
+
+            <View style={styles.statsGrid}>
+              {stats.map((stat, index) => (
+                <Animated.View
+                  key={stat.label}
+                  entering={FadeInDown.delay(200 + index * 70).duration(350)}
+                  style={styles.statWrapper}>
+                  <StatCard {...stat}>
+                    {stat.progress !== undefined && (
+                      <ProgressBar progress={stat.progress} tint={stat.tint} />
+                    )}
+                  </StatCard>
+                </Animated.View>
+              ))}
+            </View>
+
+            {trip.notes && (
+              <Animated.View entering={FadeInDown.delay(500).duration(350)}>
+                <Surface style={styles.notes}>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    Notas
+                  </ThemedText>
+                  <ThemedText>{trip.notes}</ThemedText>
+                </Surface>
+              </Animated.View>
+            )}
             </View>
           </ScrollView>
 
