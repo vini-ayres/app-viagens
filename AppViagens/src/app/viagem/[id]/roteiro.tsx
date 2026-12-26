@@ -5,20 +5,27 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  ScrollView,
+  
   StyleSheet,
   TextInput,
   View,
 } from "react-native";
 import Animated, {
   FadeInDown,
-  FadeOut,
   FadeOutUp,
   LinearTransition,
 } from "react-native-reanimated";
+import {
+  NestedReorderableList,
+  reorderItems as moveItem,
+  ScrollViewContainer,
+  useIsActive,
+  type ReorderableListReorderEvent,
+} from "react-native-reorderable-list";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { BottomActionBar } from "@/components/bottom-action-bar";
+import { DragHandle } from "@/components/drag-handle";
 import { DayPillSelector } from "@/components/day-pill-selector";
 import { EmptyState } from "@/components/empty-state";
 import { FocusFade } from "@/components/focus-fade";
@@ -35,15 +42,15 @@ import { useItinerary } from "@/hooks/use-itinerary";
 import { useTheme } from "@/hooks/use-theme";
 import { useTrip } from "@/hooks/use-trip";
 import { useTripId } from "@/hooks/use-trip-id";
+import type { ItineraryItem } from "@/models";
 import { formatDateBR, listDatesBetween, toIsoDate } from "@/utils/dates";
 
 export default function ItineraryScreen() {
   const id = useTripId();
   const { trip } = useTrip(id);
-  const { items, addItem, deleteItem } = useItinerary(id);
+  const { items, addItem, deleteItem, reorderItems } = useItinerary(id);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [isAdding, setIsAdding] = useState(false);
-  const theme = useTheme();
   const scrollRef = useRef<ScrollViewInstance>(null);
 
   const days = useMemo(() => {
@@ -98,8 +105,9 @@ export default function ItineraryScreen() {
               />
             </View>
 
-            <ScrollView
-            ref={scrollRef}
+            <ScrollViewContainer
+            // The library types its ref as the legacy ScrollView class; at runtime it is the same instance.
+            ref={scrollRef as never}
             onContentSizeChange={() => {
               if (isAdding) scrollRef.current?.scrollToEnd({ animated: true });
             }}
@@ -120,44 +128,20 @@ export default function ItineraryScreen() {
                 />
               )}
 
-              {dayItems.map((item, index) => (
-                <Animated.View
-                  key={item.id}
-                  entering={FadeInDown.delay(index * 50).duration(300)}
-                  exiting={FadeOut.duration(200)}
-                  layout={LinearTransition}
-                >
-                  <Surface style={styles.itemRow}>
-                    <View style={styles.itemInfo}>
-                      <ThemedText type="smallBold">
-                        {item.time ? `${item.time} · ` : ""}
-                        {item.title}
-                      </ThemedText>
-                      {item.location && (
-                        <ThemedText type="small" themeColor="textSecondary">
-                          {item.location}
-                        </ThemedText>
-                      )}
-                      {item.notes && (
-                        <ThemedText type="small" themeColor="textSecondary">
-                          {item.notes}
-                        </ThemedText>
-                      )}
-                    </View>
-                    <Pressable onPress={() => deleteItem(item.id)} hitSlop={12}>
-                      <SymbolView
-                        name={{
-                          ios: "trash",
-                          android: "delete",
-                          web: "delete",
-                        }}
-                        size={16}
-                        tintColor={theme.textSecondary}
-                      />
-                    </Pressable>
-                  </Surface>
-                </Animated.View>
-              ))}
+              {dayItems.length > 0 && (
+                <NestedReorderableList
+                  data={dayItems}
+                  keyExtractor={(item) => item.id}
+                  renderItem={({ item }) => (
+                    <ItineraryRow item={item} onDelete={() => deleteItem(item.id)} />
+                  )}
+                  onReorder={({ from, to }: ReorderableListReorderEvent) =>
+                    reorderItems(moveItem(dayItems, from, to).map((item) => item.id))
+                  }
+                  shouldUpdateActiveItem
+                  ItemSeparatorComponent={ItemGap}
+                />
+              )}
 
               {isAdding && (
                 <Animated.View
@@ -174,7 +158,7 @@ export default function ItineraryScreen() {
                   />
                 </Animated.View>
               )}
-            </ScrollView>
+            </ScrollViewContainer>
 
             {!isAdding && (
               <BottomActionBar overlap>
@@ -190,6 +174,46 @@ export default function ItineraryScreen() {
         </FocusFade>
       </SafeAreaView>
     </ThemedView>
+  );
+}
+
+function ItemGap() {
+  return <View style={styles.itemGap} />;
+}
+
+function ItineraryRow({ item, onDelete }: { item: ItineraryItem; onDelete: () => void }) {
+  const theme = useTheme();
+  const isActive = useIsActive();
+
+  return (
+    <Surface style={[styles.itemRow, isActive && styles.lifted]}>
+      <View style={styles.itemInfo}>
+        <ThemedText type="smallBold">
+          {item.time ? `${item.time} · ` : ""}
+          {item.title}
+        </ThemedText>
+        {item.location && (
+          <ThemedText type="small" themeColor="textSecondary">
+            {item.location}
+          </ThemedText>
+        )}
+        {item.notes && (
+          <ThemedText type="small" themeColor="textSecondary">
+            {item.notes}
+          </ThemedText>
+        )}
+      </View>
+      <View style={styles.itemActions}>
+        <Pressable onPress={onDelete} hitSlop={12}>
+          <SymbolView
+            name={{ ios: "trash", android: "delete", web: "delete" }}
+            size={16}
+            tintColor={theme.textSecondary}
+          />
+        </Pressable>
+        <DragHandle />
+      </View>
+    </Surface>
   );
 }
 
@@ -260,6 +284,21 @@ function AddItineraryForm({
 }
 
 const styles = StyleSheet.create({
+  itemGap: {
+    height: Spacing.three,
+  },
+  itemActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.three,
+  },
+  lifted: {
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.4,
+    shadowRadius: 16,
+    elevation: 10,
+  },
   flex: {
     flex: 1,
   },

@@ -4,7 +4,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  ScrollView,
+  
   StyleSheet,
   TextInput,
   View,
@@ -12,13 +12,19 @@ import {
 import Animated, {
   FadeIn,
   FadeInDown,
-  FadeOut,
   FadeOutUp,
-  LinearTransition,
 } from "react-native-reanimated";
+import {
+  NestedReorderableList,
+  reorderItems as moveItem,
+  ScrollViewContainer,
+  useIsActive,
+  type ReorderableListReorderEvent,
+} from "react-native-reorderable-list";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { BottomActionBar } from "@/components/bottom-action-bar";
+import { DragHandle } from "@/components/drag-handle";
 import { CategoryPills } from "@/components/category-pills";
 import { EmptyState } from "@/components/empty-state";
 import { FocusFade } from "@/components/focus-fade";
@@ -47,7 +53,7 @@ const TODO_CATEGORIES = CHECKLIST_CATEGORY_OPTIONS.filter(
 
 export default function ChecklistScreen() {
   const id = useTripId();
-  const { items, isLoading, addItem, toggleItem, deleteItem } =
+  const { items, isLoading, addItem, toggleItem, deleteItem, reorderItems } =
     useChecklist(id);
   const [tab, setTab] = useState<Tab>("todo");
   const [label, setLabel] = useState("");
@@ -83,15 +89,18 @@ export default function ChecklistScreen() {
     setLabel("");
   }
 
-  function renderRow(item: ChecklistItem) {
-    return (
-      <ChecklistRow
-        key={item.id}
-        item={item}
-        onToggle={() => toggleItem(item.id)}
-        onDelete={() => deleteItem(item.id)}
-      />
-    );
+  const renderRow = ({ item }: { item: ChecklistItem }) => (
+    <ChecklistRow
+      item={item}
+      onToggle={() => toggleItem(item.id)}
+      onDelete={() => deleteItem(item.id)}
+    />
+  );
+
+  /** Saves the new order of one list (a category, or the whole packing list). */
+  function reorderList(list: ChecklistItem[]) {
+    return ({ from, to }: ReorderableListReorderEvent) =>
+      reorderItems(moveItem(list, from, to).map((item) => item.id));
   }
 
   return (
@@ -123,7 +132,7 @@ export default function ChecklistScreen() {
               />
             </View>
 
-            <ScrollView
+            <ScrollViewContainer
               contentContainerStyle={[styles.list, !isAdding && styles.overlapPad]}
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
@@ -160,23 +169,36 @@ export default function ChecklistScreen() {
               )}
 
               {tab === "mala" ? (
-                <View style={styles.group}>{tabItems.map(renderRow)}</View>
+                <NestedReorderableList
+                  data={tabItems}
+                  keyExtractor={(item) => item.id}
+                  renderItem={renderRow}
+                  onReorder={reorderList(tabItems)}
+                  shouldUpdateActiveItem
+                  ItemSeparatorComponent={ItemGap}
+                />
               ) : (
                 groups.map((group) => (
                   <Animated.View
                     key={group.category}
                     entering={FadeInDown.duration(300)}
-                    layout={LinearTransition}
                     style={styles.group}
                   >
                     <ThemedText type="small" themeColor="textSecondary">
                       {group.label}
                     </ThemedText>
-                    {group.items.map(renderRow)}
+                    <NestedReorderableList
+                      data={group.items}
+                      keyExtractor={(item) => item.id}
+                      renderItem={renderRow}
+                      onReorder={reorderList(group.items)}
+                      shouldUpdateActiveItem
+                      ItemSeparatorComponent={ItemGap}
+                    />
                   </Animated.View>
                 ))
               )}
-            </ScrollView>
+            </ScrollViewContainer>
 
             <BottomActionBar overlap={!isAdding}>
               {isAdding && (
@@ -230,6 +252,10 @@ export default function ChecklistScreen() {
   );
 }
 
+function ItemGap() {
+  return <View style={styles.itemGap} />;
+}
+
 function ChecklistRow({
   item,
   onToggle,
@@ -240,14 +266,11 @@ function ChecklistRow({
   onDelete: () => void;
 }) {
   const theme = useTheme();
+  const isActive = useIsActive();
 
   return (
-    <Animated.View
-      entering={FadeIn.duration(250)}
-      exiting={FadeOut.duration(200)}
-      layout={LinearTransition}
-    >
-      <Surface style={styles.row}>
+    <>
+      <Surface style={[styles.row, isActive && styles.lifted]}>
         <Pressable style={styles.rowMain} onPress={onToggle}>
           <Animated.View
             key={item.isDone ? "done" : "todo"}
@@ -279,12 +302,23 @@ function ChecklistRow({
             tintColor={theme.textSecondary}
           />
         </Pressable>
+        <DragHandle />
       </Surface>
-    </Animated.View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
+  itemGap: {
+    height: Spacing.three,
+  },
+  lifted: {
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.4,
+    shadowRadius: 16,
+    elevation: 10,
+  },
   flex: {
     flex: 1,
   },

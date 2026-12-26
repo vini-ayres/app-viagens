@@ -36,5 +36,5 @@ export function useLiveQuery<T>(
     };
   }, [collections, fetcher]);
 
-  return { data, isLoading };
+  return { data, setData, isLoading };
 }

@@ -1,5 +1,6 @@
 import type { ItineraryItem, NewItineraryItemInput } from "@/models";
 import { generateId } from "@/utils/id";
+import { assignOrder } from "@/utils/reorder";
 import { Collections, readCollection, updateCollection } from "./asyncStorageClient";
 
 const COLLECTION_KEY = Collections.itinerary;
@@ -18,7 +19,7 @@ export function addItineraryItem(input: NewItineraryItemInput): Promise<Itinerar
     );
     const item: ItineraryItem = {
       id: generateId(),
-      order: sameDayItems.length,
+      order: sameDayItems.reduce((max, current) => Math.max(max, current.order), -1) + 1,
       ...input,
     };
     return [[...items, item], item];
@@ -45,6 +46,14 @@ export function removeItineraryItem(itemId: string): Promise<void> {
 export function deleteItineraryByTrip(tripId: string): Promise<void> {
   return updateCollection<ItineraryItem, void>(COLLECTION_KEY, (items) => [
     items.filter((item) => item.tripId !== tripId),
+    undefined,
+  ]);
+}
+
+/** Persists a new order for the given items (ids listed in their new sequence). */
+export function reorderItineraryItems(orderedIds: string[]): Promise<void> {
+  return updateCollection<ItineraryItem, void>(COLLECTION_KEY, (items) => [
+    assignOrder(items, orderedIds),
     undefined,
   ]);
 }

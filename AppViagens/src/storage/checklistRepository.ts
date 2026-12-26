@@ -1,5 +1,6 @@
 import type { ChecklistItem, NewChecklistItemInput } from "@/models";
 import { generateId } from "@/utils/id";
+import { assignOrder } from "@/utils/reorder";
 import { Collections, readCollection, updateCollection } from "./asyncStorageClient";
 
 const COLLECTION_KEY = Collections.checklist;
@@ -21,7 +22,7 @@ export function addChecklistItem(input: NewChecklistItemInput): Promise<Checklis
     const item: ChecklistItem = {
       id: generateId(),
       isDone: false,
-      order: tripItems.length,
+      order: tripItems.reduce((max, current) => Math.max(max, current.order), -1) + 1,
       ...input,
     };
     return [[...items, item], item];
@@ -45,6 +46,14 @@ export function removeChecklistItem(itemId: string): Promise<void> {
 export function deleteChecklistByTrip(tripId: string): Promise<void> {
   return updateCollection<ChecklistItem, void>(COLLECTION_KEY, (items) => [
     items.filter((item) => item.tripId !== tripId),
+    undefined,
+  ]);
+}
+
+/** Persists a new order for the given items (ids listed in their new sequence). */
+export function reorderChecklistItems(orderedIds: string[]): Promise<void> {
+  return updateCollection<ChecklistItem, void>(COLLECTION_KEY, (items) => [
+    assignOrder(items, orderedIds),
     undefined,
   ]);
 }
