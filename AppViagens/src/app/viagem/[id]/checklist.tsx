@@ -175,6 +175,7 @@ export default function ChecklistScreen() {
                   renderItem={renderRow}
                   onReorder={reorderList(tabItems)}
                   shouldUpdateActiveItem
+                  scrollEnabled={false}
                   ItemSeparatorComponent={ItemGap}
                 />
               ) : (
@@ -193,6 +194,7 @@ export default function ChecklistScreen() {
                       renderItem={renderRow}
                       onReorder={reorderList(group.items)}
                       shouldUpdateActiveItem
+                      scrollEnabled={false}
                       ItemSeparatorComponent={ItemGap}
                     />
                   </Animated.View>

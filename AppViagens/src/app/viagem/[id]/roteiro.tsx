@@ -139,6 +139,7 @@ export default function ItineraryScreen() {
                     reorderItems(moveItem(dayItems, from, to).map((item) => item.id))
                   }
                   shouldUpdateActiveItem
+                  scrollEnabled={false}
                   ItemSeparatorComponent={ItemGap}
                 />
               )}
