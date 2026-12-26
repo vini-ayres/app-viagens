@@ -7,6 +7,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BottomActionBar } from '@/components/bottom-action-bar';
+import { LodgingSuggestionCard } from '@/components/lodging-suggestion-card';
 import { CoverBackdrop, coverTextColors } from '@/components/cover-backdrop';
 import { FocusFade } from '@/components/focus-fade';
 import { HomeButton, PHOTO_BUTTON_BACKGROUND } from '@/components/home-button';
@@ -17,6 +18,7 @@ import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Layout } from '@/constants/layout';
+import { LODGING_MOCKS } from '@/constants/lodging-mock';
 import { Brand, withOpacity } from '@/constants/style';
 import { Fonts, Spacing } from '@/constants/theme';
 import { useChecklist } from '@/hooks/use-checklist';
@@ -231,6 +233,24 @@ export default function TripSummaryScreen() {
                 </Surface>
               </Animated.View>
             )}
+
+            <Animated.View entering={FadeInDown.delay(380).duration(350)} style={styles.lodgingSection}>
+              <View style={styles.lodgingHeader}>
+                <ThemedText type="smallBold">Sugestões de Hospedagem</ThemedText>
+                <ThemedText type="small" themeColor="textSecondary">
+                  Exemplos ilustrativos · prévia de layout · Hotéis em {trip.destination}
+                </ThemedText>
+              </View>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={styles.lodgingBleed}
+                contentContainerStyle={styles.lodgingRow}>
+                {LODGING_MOCKS.map((lodging) => (
+                  <LodgingSuggestionCard key={lodging.id} lodging={lodging} width={LODGING_CARD_WIDTH} />
+                ))}
+              </ScrollView>
+            </Animated.View>
             </View>
           </ScrollView>
 
@@ -278,6 +298,7 @@ function StatCard({
 }
 
 const BANNER_HEIGHT = 300;
+const LODGING_CARD_WIDTH = 200;
 const EDIT_ICON: SymbolName = { ios: 'pencil', android: 'edit', web: 'edit' };
 
 const styles = StyleSheet.create({
@@ -293,6 +314,20 @@ const styles = StyleSheet.create({
   content: {
     padding: Layout.screenPadding,
     gap: Layout.sectionGap,
+  },
+  lodgingSection: {
+    gap: Spacing.three,
+  },
+  lodgingHeader: {
+    gap: Spacing.one,
+  },
+  lodgingBleed: {
+    marginHorizontal: -Layout.screenPadding,
+  },
+  lodgingRow: {
+    gap: Layout.cardGap,
+    paddingHorizontal: Layout.screenPadding,
+    paddingBottom: Spacing.two,
   },
   banner: {
     overflow: 'hidden',
