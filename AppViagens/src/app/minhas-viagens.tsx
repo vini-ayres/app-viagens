@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import { useMemo } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -10,39 +9,22 @@ import { EmptyState } from '@/components/empty-state';
 import { ADD_ICON, PrimaryButton } from '@/components/primary-button';
 import { ProgressBar } from '@/components/progress-bar';
 import { ScreenHeader } from '@/components/screen-header';
-import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import { TripCoverCard } from '@/components/trip-cover-card';
 import { ThemedView } from '@/components/themed-view';
 import { Layout } from '@/constants/layout';
-import { Brand, Radius, withOpacity } from '@/constants/style';
+import { Brand } from '@/constants/style';
 import { Spacing } from '@/constants/theme';
 import { type ChecklistProgress, useChecklistProgress } from '@/hooks/use-checklist-progress';
-import { useDocumentCount } from '@/hooks/use-document-count';
 import { useTrips } from '@/hooks/use-trips';
 import type { Trip } from '@/models';
 import { daysUntil, formatDateBR } from '@/utils/dates';
-import type { SymbolName } from '@/utils/symbol';
-
-/** Groups "Lisboa", "lisboa, Portugal" and "Lisboa " as the same destination. */
-function normalizeDestination(destination: string): string {
-  return destination
-    .split(',')[0]
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .trim()
-    .toLowerCase();
-}
 
 export default function TripsListScreen() {
   const { trips, isLoading } = useTrips();
   const progressByTrip = useChecklistProgress();
-  const documentCount = useDocumentCount();
-  const { width: windowWidth } = useWindowDimensions();
-  // Three tiles fit with a small peek of the next one, hinting at the carousel.
-  const statTileWidth = Math.floor((windowWidth - Layout.screenPadding * 2 - Layout.cardGap * 2) / 3) - 6;
 
-  const { featuredTrip, otherTrips, upcomingCount, pastCount, checklistDone, checklistTotal, visitedCount } = useMemo(() => {
+  const { featuredTrip, otherTrips, upcomingCount } = useMemo(() => {
     const todayIso = new Date().toISOString().slice(0, 10);
     const upcoming = trips
       .filter((trip) => trip.endDate >= todayIso)
@@ -51,25 +33,13 @@ export default function TripsListScreen() {
       .filter((trip) => trip.endDate < todayIso)
       .sort((a, b) => b.startDate.localeCompare(a.startDate));
     const ordered = [...upcoming, ...past];
-    let done = 0;
-    let total = 0;
-    for (const trip of upcoming) {
-      done += progressByTrip[trip.id]?.done ?? 0;
-      total += progressByTrip[trip.id]?.total ?? 0;
-    }
-    const visited = new Set(past.map((trip) => normalizeDestination(trip.destination)));
     return {
       featuredTrip: ordered[0] as Trip | undefined,
       otherTrips: ordered.slice(1),
       upcomingCount: upcoming.length,
-      pastCount: past.length,
-      checklistDone: done,
-      checklistTotal: total,
-      visitedCount: visited.size,
     };
-  }, [trips, progressByTrip]);
+  }, [trips]);
 
-  const nextDays = featuredTrip && upcomingCount > 0 ? Math.max(0, daysUntil(featuredTrip.startDate)) : null;
   const hasTrips = trips.length > 0;
 
   return (
@@ -89,55 +59,6 @@ export default function TripsListScreen() {
               actionLabel="Nova viagem"
               onAction={() => router.push('/nova-viagem')}
             />
-          )}
-
-          {hasTrips && (
-            <Animated.View entering={FadeInDown.duration(350)} style={styles.statsBleed}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.statsRow}>
-              <StatTile
-                width={statTileWidth}
-                icon={{ ios: 'clock', android: 'schedule', web: 'schedule' }}
-                tint={Brand.primary}
-                label="Próxima viagem"
-                value={nextDays === null ? '—' : nextDays === 0 ? 'Hoje' : `${nextDays} dias`}
-              />
-              <StatTile
-                width={statTileWidth}
-                icon={{ ios: 'suitcase', android: 'luggage', web: 'luggage' }}
-                tint="#D97C32"
-                label="A caminho"
-                value={String(upcomingCount)}
-              />
-              <StatTile
-                width={statTileWidth}
-                icon={{ ios: 'checkmark.seal', android: 'verified', web: 'verified' }}
-                tint={Brand.success}
-                label="Concluídas"
-                value={String(pastCount)}
-              />
-              <StatTile
-                width={statTileWidth}
-                icon={{ ios: 'folder', android: 'folder', web: 'folder' }}
-                tint="#B259D9"
-                label="Documentos"
-                value={String(documentCount)}
-              />
-              <StatTile
-                width={statTileWidth}
-                icon={{ ios: 'checklist', android: 'checklist', web: 'checklist' }}
-                tint={Brand.success}
-                label="Tarefas feitas"
-                value={checklistTotal > 0 ? `${checklistDone}/${checklistTotal}` : '—'}
-              />
-              <StatTile
-                width={statTileWidth}
-                icon={{ ios: 'mappin.and.ellipse', android: 'place', web: 'place' }}
-                tint={Brand.primary}
-                label="Destinos visitados"
-                value={String(visitedCount)}
-              />
-            </ScrollView>
-            </Animated.View>
           )}
 
           {featuredTrip && (
@@ -183,38 +104,6 @@ export default function TripsListScreen() {
         )}
       </SafeAreaView>
     </ThemedView>
-  );
-}
-
-function StatTile({
-  width,
-  icon,
-  tint,
-  label,
-  value,
-}: {
-  width: number;
-  icon: SymbolName;
-  tint: string;
-  label: string;
-  value: string;
-}) {
-  return (
-    <Surface style={[styles.statTile, { width }]}>
-      <View style={[styles.statIcon, { backgroundColor: withOpacity(tint, 0.15) }]}>
-        <SymbolView name={icon} size={16} tintColor={tint} />
-      </View>
-      <ThemedText type="smallBold">{value}</ThemedText>
-      <ThemedText
-        type="small"
-        themeColor="textSecondary"
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.7}
-        style={{ fontSize: 12 }}>
-        {label}
-      </ThemedText>
-    </Surface>
   );
 }
 
@@ -272,27 +161,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-  },
-  statsBleed: {
-    marginHorizontal: -Layout.screenPadding,
-  },
-  statsRow: {
-    flexDirection: 'row',
-    gap: Layout.cardGap,
-    paddingHorizontal: Layout.screenPadding,
-    paddingBottom: Spacing.two,
-  },
-  statTile: {
-    gap: Spacing.one,
-    padding: Spacing.three,
-  },
-  statIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: Radius.small,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: Spacing.one,
   },
   featuredProgress: {
     marginTop: Spacing.two,

@@ -43,7 +43,3 @@ export async function getDocument(documentId: string): Promise<TripDocument | un
   const documents = await readCollection<TripDocument>(COLLECTION_KEY);
   return documents.find((document) => document.id === documentId);
 }
-
-export function listAllDocuments(): Promise<TripDocument[]> {
-  return readCollection<TripDocument>(COLLECTION_KEY);
-}
