@@ -27,7 +27,7 @@ import { useItinerary } from '@/hooks/use-itinerary';
 import { useTheme } from '@/hooks/use-theme';
 import { useTrip } from '@/hooks/use-trip';
 import { useTripId } from '@/hooks/use-trip-id';
-import { countNights, daysUntil, formatDateBR } from '@/utils/dates';
+import { countNights, daysUntil, formatDateBR, todayIso } from '@/utils/dates';
 import { getTripCoverUri } from '@/utils/images';
 import { getTripStatus } from '@/utils/trip-status';
 import type { SymbolName } from '@/utils/symbol';
@@ -68,18 +68,19 @@ export default function TripSummaryScreen() {
   const nights = countNights(trip.startDate, trip.endDate);
   const doneCount = checklistItems.filter((item) => item.isDone).length;
   const checklistProgress = checklistItems.length > 0 ? doneCount / checklistItems.length : 0;
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const today = todayIso();
   const nextItineraryItem = itineraryItems
-    .filter((item) => item.date >= todayIso)
+    .filter((item) => item.date >= today)
     .sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? ''))[0];
 
+  const tripStatus = getTripStatus(trip);
   const statusLabel =
-    remainingDays > 0
-      ? `Faltam ${remainingDays} dias`
-      : trip.endDate >= todayIso
+    tripStatus.phase === 'planning'
+      ? `Faltam ${remainingDays} ${remainingDays === 1 ? 'dia' : 'dias'}`
+      : tripStatus.phase === 'ongoing'
         ? 'Em andamento'
         : 'Viagem concluída';
-  const statusColor = getTripStatus(trip).color;
+  const statusColor = tripStatus.color;
   const colors = coverTextColors(hasPhoto, theme);
   const roundButton = [
     styles.roundButton,

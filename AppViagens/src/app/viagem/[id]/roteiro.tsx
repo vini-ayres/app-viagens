@@ -43,7 +43,7 @@ import { useTheme } from "@/hooks/use-theme";
 import { useTrip } from "@/hooks/use-trip";
 import { useTripId } from "@/hooks/use-trip-id";
 import type { ItineraryItem } from "@/models";
-import { formatDateBR, listDatesBetween, toIsoDate } from "@/utils/dates";
+import { formatDateBR, listDatesBetween, todayIso } from "@/utils/dates";
 
 export default function ItineraryScreen() {
   const id = useTripId();
@@ -72,7 +72,7 @@ export default function ItineraryScreen() {
 
   if (!trip || !activeDate) return null;
 
-  const today = toIsoDate(new Date());
+  const today = todayIso();
 
   return (
     <ThemedView style={styles.container}>

@@ -1,5 +1,14 @@
+/** yyyy-MM-dd of the date in the device's LOCAL time zone (never UTC). */
 export function toIsoDate(date: Date): string {
-  return date.toISOString().slice(0, 10);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+/** Today's date (yyyy-MM-dd) in local time: the single source for "today". */
+export function todayIso(): string {
+  return toIsoDate(new Date());
 }
 
 export function nowIso(): string {

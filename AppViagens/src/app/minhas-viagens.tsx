@@ -23,6 +23,7 @@ import { type ChecklistProgress, useChecklistProgress } from '@/hooks/use-checkl
 import { useTrips } from '@/hooks/use-trips';
 import type { Trip } from '@/models';
 import { daysUntil, formatDateBR } from '@/utils/dates';
+import { getTripStatus } from '@/utils/trip-status';
 
 /** Lowercase, accent-free text for forgiving matching ("sao paulo" finds "São Paulo"). */
 function normalizeText(text: string): string {
@@ -43,12 +44,11 @@ export default function TripsListScreen() {
 
   const trimmedQuery = query.trim();
   const { featuredTrip, otherTrips, upcomingCount } = useMemo(() => {
-    const todayIso = new Date().toISOString().slice(0, 10);
     const upcoming = trips
-      .filter((trip) => trip.endDate >= todayIso)
+      .filter((trip) => getTripStatus(trip).phase !== 'done')
       .sort((a, b) => a.startDate.localeCompare(b.startDate));
     const past = trips
-      .filter((trip) => trip.endDate < todayIso)
+      .filter((trip) => getTripStatus(trip).phase === 'done')
       .sort((a, b) => b.startDate.localeCompare(a.startDate));
     const needle = normalizeText(trimmedQuery);
     const ordered = [...upcoming, ...past].filter(
