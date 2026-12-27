@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { GoogleLogo } from '@/components/google-logo';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius } from '@/constants/style';
@@ -38,9 +39,7 @@ export default function WelcomeScreen() {
           <Pressable
             style={({ pressed }) => [styles.oauthButton, { borderColor: theme.backgroundSelected }, pressed && styles.pressed]}
             onPress={continueToApp}>
-            <ThemedText type="code" style={styles.oauthIcon}>
-              G
-            </ThemedText>
+            <GoogleLogo size={20} />
             <ThemedText type="smallBold">Continuar com Google</ThemedText>
           </Pressable>
 
@@ -111,10 +110,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: Radius.pill,
     paddingVertical: Spacing.three,
-  },
-  oauthIcon: {
-    fontSize: 16,
-    fontWeight: '700',
   },
   pressed: {
     opacity: 0.7,
