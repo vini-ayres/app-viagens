@@ -109,7 +109,8 @@ export default function TripsListScreen() {
           )}
 
           {featuredTrip && (
-            <Animated.View entering={FadeInDown.delay(80).duration(400)}>
+            <Animated.View entering={FadeInDown.delay(80).duration(400)} style={styles.otherSection}>
+              <ThemedText type="smallBold">Próxima viagem</ThemedText>
               <FeaturedTripCard
                 trip={featuredTrip}
                 isPast={upcomingCount === 0}
