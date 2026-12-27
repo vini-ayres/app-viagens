@@ -6,12 +6,12 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BottomActionBar } from '@/components/bottom-action-bar';
-import { CategoryPills } from '@/components/category-pills';
 import { EmptyState } from '@/components/empty-state';
 import { ADD_ICON, PrimaryButton } from '@/components/primary-button';
 import { ProgressBar } from '@/components/progress-bar';
 import { ScreenHeader } from '@/components/screen-header';
 import { SearchField } from '@/components/search-field';
+import { FilterButton, StatusFilterSheet } from '@/components/status-filter-sheet';
 import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import { TripCoverCard } from '@/components/trip-cover-card';
@@ -59,6 +59,7 @@ export default function TripsListScreen() {
   const theme = useTheme();
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
   const { width: windowWidth } = useWindowDimensions();
   const gridCardWidth = Math.floor((windowWidth - Layout.screenPadding * 2 - Layout.cardGap) / 2);
 
@@ -91,7 +92,8 @@ export default function TripsListScreen() {
 
   const filterOptions = FILTER_ORDER.map((value) => ({
     value,
-    label: `${FILTER_LABEL[value]} ${countByFilter[value]}`,
+    label: FILTER_LABEL[value],
+    count: countByFilter[value],
   }));
   const featuredPhase = featuredTrip ? getTripStatus(featuredTrip).phase : undefined;
 
@@ -107,15 +109,24 @@ export default function TripsListScreen() {
 
         {hasTrips && (
           <View style={styles.search}>
-            <SearchField value={query} onChangeText={setQuery} placeholder="Buscar por título ou destino" />
+            <View style={styles.searchField}>
+              <SearchField value={query} onChangeText={setQuery} placeholder="Buscar por título ou destino" />
+            </View>
+            <FilterButton active={statusFilter !== 'all'} onPress={() => setIsFilterOpen(true)} />
           </View>
         )}
 
-        {hasTrips && (
-          <View style={styles.filters}>
-            <CategoryPills options={filterOptions} selected={statusFilter} onSelect={setStatusFilter} />
-          </View>
-        )}
+        <StatusFilterSheet
+          visible={isFilterOpen}
+          title="Filtrar por status"
+          options={filterOptions}
+          selected={statusFilter}
+          onSelect={(value) => {
+            setStatusFilter(value);
+            setIsFilterOpen(false);
+          }}
+          onClose={() => setIsFilterOpen(false)}
+        />
 
         <ScrollView
           contentContainerStyle={styles.content}
@@ -263,13 +274,15 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: Layout.cardGap,
   },
-  filters: {
-    paddingHorizontal: Layout.screenPadding,
-    paddingBottom: Spacing.two,
-  },
   search: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
     paddingHorizontal: Layout.screenPadding,
     paddingVertical: Spacing.two,
+  },
+  searchField: {
+    flex: 1,
   },
   noResults: {
     alignItems: 'center',
