@@ -41,3 +41,34 @@ example
 # generated native folders
 /ios
 /android
+
+# editors / IDEs
+.vscode/
+.idea/
+*.swp
+*.suo
+
+# Claude Code (local settings, memory and tooling)
+.claude/
+CLAUDE.local.md
+
+# local env files (secrets)
+.env
+.env.*
+!.env.example
+
+# OS files
+Thumbs.db
+desktop.ini
+ehthumbs.db
+
+# logs and reports
+*.log
+logs/
+coverage/
+
+# temporary / build output
+tmp/
+temp/
+.cache/
+.expo-shared/
