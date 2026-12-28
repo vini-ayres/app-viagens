@@ -8,7 +8,10 @@ import { AnimatedSplashOverlay } from "@/components/animated-icon";
 SplashScreen.preventAutoHideAsync();
 
 // The visual identity is designed for the dark theme: never follow a light system setting.
-Appearance.setColorScheme("dark");
+// react-native-web (used for the server render when exporting the web build) has no setColorScheme.
+if (typeof Appearance.setColorScheme === "function") {
+  Appearance.setColorScheme("dark");
+}
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
